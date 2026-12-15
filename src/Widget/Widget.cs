@@ -58,8 +58,14 @@ namespace JamaatHush.Widget
 
         // pointer state
         Rectangle soundRect = Rectangle.Empty;
+        Rectangle pinRect = Rectangle.Empty;
+        Rectangle gearRect = Rectangle.Empty;
         bool hoverSound = false;
+        bool hoverPin = false;
+        bool hoverGear = false;
         bool soundDown = false;
+        bool pinDown = false;
+        bool gearDown = false;
 
         // timers
         System.Windows.Forms.Timer uiTimer;
@@ -119,7 +125,7 @@ namespace JamaatHush.Widget
             DoubleBuffered = true;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint |
                      ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-            Size = new Size(S(252), S(54));
+            Size = new Size(S(280), S(54));
 
             Rectangle wa = Screen.PrimaryScreen.WorkingArea;
             int x = cfg.X, y = cfg.Y;
@@ -153,6 +159,12 @@ namespace JamaatHush.Widget
                 Evaluate(true);
                 uiTimer.Start();
                 syncTimer.Start();
+                if (!cfg.HintShown)
+                {
+                    cfg.HintShown = true;
+                    Store.SaveConfig(cfg);
+                    SetToast("Right-click the widget or tray icon for Settings", Ui.Dim, 10);
+                }
                 BeginInvoke((MethodInvoker)delegate { SyncNow(); });
             };
         }
@@ -222,6 +234,7 @@ namespace JamaatHush.Widget
 
             menu = new ContextMenuStrip();
             menu.Opening += delegate { BuildTrayMenu(); };
+            this.ContextMenuStrip = menu; // right-click on the widget itself opens the same menu
 
             tray = new NotifyIcon();
             tray.Icon = trayIconIdle;
@@ -345,6 +358,11 @@ namespace JamaatHush.Widget
             show.Click += delegate { ToggleWidget(); };
             menu.Items.Add(show);
 
+            ToolStripMenuItem pinItem = new ToolStripMenuItem("Pin widget on top");
+            pinItem.Checked = cfg.OnTop;
+            pinItem.Click += delegate { TogglePin(); };
+            menu.Items.Add(pinItem);
+
             if (cfg.IsSync)
             {
                 string why;
@@ -352,12 +370,9 @@ namespace JamaatHush.Widget
                 ToolStripMenuItem syncItem = new ToolStripMenuItem("Sync: " + why);
                 syncItem.Enabled = false;
                 menu.Items.Add(syncItem);
-                if (devices.Count > 1 || !syncOk)
-                {
-                    ToolStripMenuItem open = new ToolStripMenuItem("Open the web settings page");
-                    open.Click += delegate { try { System.Diagnostics.Process.Start(cfg.Server); } catch { } };
-                    menu.Items.Add(open);
-                }
+                ToolStripMenuItem open = new ToolStripMenuItem("Open web settings page");
+                open.Click += delegate { try { System.Diagnostics.Process.Start(cfg.Server); } catch { } };
+                menu.Items.Add(open);
             }
 
             menu.Items.Add(new ToolStripSeparator());
@@ -379,6 +394,15 @@ namespace JamaatHush.Widget
             else { Show(); cfg.Hidden = false; }
             Store.SaveConfig(cfg);
             BuildTrayMenu();
+        }
+
+        void TogglePin()
+        {
+            cfg.OnTop = !cfg.OnTop;
+            Store.SaveConfig(cfg);
+            TopMost = active != null || cfg.OnTop;
+            LogEvent(cfg.OnTop ? "Widget pinned on top of all windows" : "Widget unpinned");
+            Invalidate();
         }
 
         // ---------- actions ----------
@@ -575,9 +599,9 @@ namespace JamaatHush.Widget
             {
                 Size sz = TextRenderer.MeasureText(toastText, fontToast);
                 int need = (int)Math.Ceiling(sz.Width / scale) + 26;
-                return Math.Max(252, Math.Min(560, need));
+                return Math.Max(280, Math.Min(560, need));
             }
-            return 252;
+            return 280;
         }
 
         int LogicalH()
@@ -637,9 +661,49 @@ namespace JamaatHush.Widget
             else PaintNormal(g);
         }
 
+        static void DrawPinIcon(Graphics g, Rectangle r, Color col)
+        {
+            GraphicsState st = g.Save();
+            g.TranslateTransform(r.X, r.Y);
+            g.ScaleTransform(r.Width / 22f, r.Height / 22f);
+            using (SolidBrush b = new SolidBrush(col))
+            using (Pen p = new Pen(col, 1.8f))
+            {
+                p.StartCap = LineCap.Round; p.EndCap = LineCap.Round;
+                g.DrawLine(p, 11f, 13.2f, 11f, 19.6f);
+                PointF[] body = { new PointF(5.2f, 7.4f), new PointF(16.8f, 7.4f), new PointF(15f, 13.2f), new PointF(7f, 13.2f) };
+                g.FillPolygon(b, body);
+                Ui.FillRound(g, col, new RectangleF(4.4f, 4.4f, 13.2f, 3.6f), 1.4f);
+            }
+            g.Restore(st);
+        }
+
+        static void DrawGearIcon(Graphics g, Rectangle r, Color col, Color hole)
+        {
+            GraphicsState st = g.Save();
+            g.TranslateTransform(r.X, r.Y);
+            g.ScaleTransform(r.Width / 22f, r.Height / 22f);
+            using (SolidBrush b = new SolidBrush(col))
+            {
+                for (int i = 0; i < 8; i++)
+                {
+                    GraphicsState t = g.Save();
+                    g.TranslateTransform(11f, 11f);
+                    g.RotateTransform(i * 45f);
+                    g.FillRectangle(b, -1.7f, -8.8f, 3.4f, 4.2f);
+                    g.Restore(t);
+                }
+                g.FillEllipse(b, 4.6f, 4.6f, 12.8f, 12.8f);
+            }
+            using (SolidBrush hb = new SolidBrush(hole))
+                g.FillEllipse(hb, 8.4f, 8.4f, 5.2f, 5.2f);
+            g.Restore(st);
+        }
+
         void PaintNormal(Graphics g)
         {
             int w = ClientSize.Width, h = ClientSize.Height;
+            soundRect = Rectangle.Empty;
             Ui.FillRound(g, Ui.Card, new RectangleF(0.5f, 0.5f, w - 1, h - 1), Sf(10));
             int pad = S(12);
             Color headCol = FakeActive ? Ui.Amber : Ui.Dim;
@@ -647,19 +711,27 @@ namespace JamaatHush.Widget
                 new Rectangle(pad, S(6), w - pad * 2 - S(18), S(14)), headCol,
                 TextFormatFlags.Left | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
 
+            // status dot: grey in single-PC mode, green/amber/red in sync mode
+            string why;
+            Color dot = DotColor(out why);
+            int d = S(11);
+            using (SolidBrush b = new SolidBrush(dot))
+                g.FillEllipse(b, w - pad - d, S(8), d, d);
+
+            // pin (always on top) and settings buttons
+            int bs = S(22);
+            gearRect = new Rectangle(w - pad - bs * 2 - S(6), S(26), bs, bs);
+            pinRect = new Rectangle(w - pad - bs, S(26), bs, bs);
+            if (hoverGear) Ui.FillRound(g, Ui.CardHover, new RectangleF(gearRect.X, gearRect.Y, gearRect.Width, gearRect.Height), Sf(6));
+            if (hoverPin || cfg.OnTop) Ui.FillRound(g, Ui.CardHover, new RectangleF(pinRect.X, pinRect.Y, pinRect.Width, pinRect.Height), Sf(6));
+            DrawGearIcon(g, gearRect, hoverGear ? Ui.Fg : Ui.Dim, hoverGear ? Ui.CardHover : Ui.Card);
+            DrawPinIcon(g, pinRect, cfg.OnTop ? Ui.Accent : (hoverPin ? Ui.Fg : Ui.Dim));
+
+            int textW = gearRect.X - S(4) - pad;
             string line = next != null ? next.Slot.Name + " " + SettingsDoc.FormatTime12(next.At) : "No prayers enabled";
-            TextRenderer.DrawText(g, line, fontTitle, new Rectangle(pad, S(21), w - pad * 2, S(24)),
+            TextRenderer.DrawText(g, line, fontTitle, new Rectangle(pad, S(22), textW, S(24)),
                 next != null ? Ui.Fg : Ui.Dim,
                 TextFormatFlags.Left | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
-
-            if (cfg.IsSync)
-            {
-                string why;
-                Color dot = DotColor(out why);
-                int d = S(11);
-                using (SolidBrush b = new SolidBrush(dot))
-                    g.FillEllipse(b, w - pad - d, S(9), d, d);
-            }
 
             if (ToastActive)
             {
@@ -674,11 +746,19 @@ namespace JamaatHush.Widget
             Ui.FillRound(g, Ui.Danger, new RectangleF(0.5f, 0.5f, w - 1, h - 1), Sf(10));
             int pad = S(12);
             int em = S(22);
+            int bs = S(22);
+            pinRect = new Rectangle(w - pad - bs, S(8), bs, bs);
+            gearRect = Rectangle.Empty;
             TextRenderer.DrawText(g, Ui.MutedIcon, fontEmojiBig, new Rectangle(pad, S(8), em, S(24)), Color.White,
                 TextFormatFlags.Left | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter);
+            int titleX = pad + em + S(2);
             TextRenderer.DrawText(g, active.Slot.Name + " Jamaat is going on", fontTitle,
-                new Rectangle(pad + em + S(2), S(8), w - pad * 2 - em - S(2), S(24)), Color.White,
+                new Rectangle(titleX, S(8), pinRect.X - S(4) - titleX, S(24)), Color.White,
                 TextFormatFlags.Left | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+
+            if (hoverPin || cfg.OnTop)
+                Ui.FillRound(g, Color.FromArgb(70, 255, 255, 255), new RectangleF(pinRect.X, pinRect.Y, pinRect.Width, pinRect.Height), Sf(6));
+            DrawPinIcon(g, pinRect, cfg.OnTop || hoverPin ? Color.White : Color.FromArgb(255, 226, 224));
 
             string cd = SettingsDoc.FormatCountdown(active.End - Now);
             Size cdSize = TextRenderer.MeasureText(g, cd, fontCount, new Size(1000, 100), TextFormatFlags.NoPadding);
@@ -716,6 +796,8 @@ namespace JamaatHush.Widget
         {
             base.OnMouseDown(e);
             if (e.Button != MouseButtons.Left) return;
+            if (!pinRect.IsEmpty && pinRect.Contains(e.Location)) { pinDown = true; return; }
+            if (!gearRect.IsEmpty && gearRect.Contains(e.Location)) { gearDown = true; return; }
             if (active != null && cfg.SoundButtonEnabled && soundRect.Contains(e.Location))
             {
                 soundDown = true;
@@ -728,6 +810,18 @@ namespace JamaatHush.Widget
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
+            if (pinDown)
+            {
+                pinDown = false;
+                if (!pinRect.IsEmpty && pinRect.Contains(e.Location)) TogglePin();
+                return;
+            }
+            if (gearDown)
+            {
+                gearDown = false;
+                if (!gearRect.IsEmpty && gearRect.Contains(e.Location)) OpenSettings();
+                return;
+            }
             if (soundDown)
             {
                 soundDown = false;
@@ -740,11 +834,13 @@ namespace JamaatHush.Widget
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            bool hov = active != null && cfg.SoundButtonEnabled && soundRect.Contains(e.Location);
-            if (hov != hoverSound)
+            bool hovSound = active != null && cfg.SoundButtonEnabled && soundRect.Contains(e.Location);
+            bool hovPin = !pinRect.IsEmpty && pinRect.Contains(e.Location);
+            bool hovGear = !gearRect.IsEmpty && gearRect.Contains(e.Location);
+            if (hovSound != hoverSound || hovPin != hoverPin || hovGear != hoverGear)
             {
-                hoverSound = hov;
-                Cursor = hov ? Cursors.Hand : Cursors.Default;
+                hoverSound = hovSound; hoverPin = hovPin; hoverGear = hovGear;
+                Cursor = (hovSound || hovPin || hovGear) ? Cursors.Hand : Cursors.Default;
                 Invalidate();
             }
             if (posDirty && e.Button == MouseButtons.None) { }
@@ -753,7 +849,12 @@ namespace JamaatHush.Widget
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
-            if (hoverSound) { hoverSound = false; Cursor = Cursors.Default; Invalidate(); }
+            if (hoverSound || hoverPin || hoverGear)
+            {
+                hoverSound = false; hoverPin = false; hoverGear = false;
+                Cursor = Cursors.Default;
+                Invalidate();
+            }
         }
 
         protected override void OnMove(EventArgs e)

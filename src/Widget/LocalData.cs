@@ -29,6 +29,7 @@ namespace JamaatHush.Widget
         public bool Pending = false;
         public string PendingLabel = "";
         public int PushedVer = 0;
+        public bool HintShown = false;
 
         public bool HasPin { get { return !string.IsNullOrEmpty(PinHash) && !string.IsNullOrEmpty(PinSalt); } }
         public bool IsSync { get { return Mode == "sync" && Server.Length > 0 && Pass.Length > 0; } }
@@ -56,6 +57,7 @@ namespace JamaatHush.Widget
             sb.Append(",\"pending\":").Append(Pending ? "true" : "false");
             sb.Append(",\"pendingLabel\":").Append(Json.Esc(PendingLabel));
             sb.Append(",\"pushedVer\":").Append(PushedVer.ToString(CultureInfo.InvariantCulture));
+            sb.Append(",\"hintShown\":").Append(HintShown ? "true" : "false");
             sb.Append('}');
             return sb.ToString();
         }
@@ -87,6 +89,7 @@ namespace JamaatHush.Widget
             c.Pending = Json.Bool(d, "pending", false);
             c.PendingLabel = Json.Str(d, "pendingLabel", "");
             c.PushedVer = Math.Max(0, Json.Int(d, "pushedVer", 0));
+            c.HintShown = Json.Bool(d, "hintShown", false);
             return c;
         }
 

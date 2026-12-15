@@ -8,8 +8,9 @@ and puts the sound back when the prayer is over. Nobody has to remember or type 
 
 ![JamaatHush widget](docs/screenshot.png)
 
-- **Normal view**: a tiny dark box that shows the next Jamaat (like `Dhuhr 12:15 PM`), plus a tray
-  icon and a status dot.
+- **Normal view**: a tiny dark box that shows the next Jamaat (like `Dhuhr 12:15 PM`) and the status
+  dot, plus a **pin** button (keep on top of all windows) and a **gear** button (open Settings).
+  Right-click the widget itself for the full menu. There is also a tray icon.
 - **During silence**: the box turns red, stays on top, shows `Asr Jamaat is going on` with a big
   countdown and an **Enable sound** button.
 - **Sound is put back safely**: the exact volume level and mute state are saved to a file *before*
@@ -20,7 +21,8 @@ and puts the sound back when the prayer is over. Nobody has to remember or type 
   prayer window. It is logged with the time in `events.log`. You can turn the button off in Settings,
   or make it ask for the PIN.
 - **Tray menu**: next Jamaat, Enable sound, Extend 10 min, Skip today (per prayer), Hide/Show
-  widget, sync status, Settings, Quit. **Settings and Quit need the PIN.**
+  widget, Pin widget on top, sync status and Open web settings page, Settings, Quit. **Settings and
+  Quit need the PIN.**
 
 ## How times are worked out
 
@@ -71,8 +73,9 @@ folder.
 > **More info → Run anyway**.
 
 **First run:** pick **Use on this PC only** or **Sync with another PC**, and choose a **Settings
-PIN** (4 to 10 digits). Remember the PIN: Settings and Quit ask for it. Then right-click the tray
-icon → **Settings...** to check the district, method and prayers.
+PIN** (4 to 10 digits). Remember the PIN: Settings and Quit ask for it. The widget shows a tip -
+right-click it (or the tray icon) and choose **Settings...** to check the district, method and
+prayers, or click the small gear button on the widget.
 
 ## 2. Sync with another PC (optional, one time)
 
@@ -118,19 +121,28 @@ After you change a time, a line appears: `Saved ✓ · waiting for Office PC ⏳
 other PC picks it up it turns into `Saved ✓ · Office PC received ✓ (4:00 PM Asr)`. The web page shows
 the same status and lists every PC with its version.
 
+**Open the web settings page** from the app: Settings → **Open web settings page**, or the tray menu
+(or widget right-click menu) → **Open web settings page**, or Sync setup → **Open web page**. It is
+the same address as your server, so you can also type it in any browser and sign in with the
+passphrase.
+
 ## Everyday use
 
-- **Move the widget** by dragging it. Left-click the tray icon to hide or show it.
+- **Move the widget** by dragging it. The **pin** button on the widget keeps it on top of all other
+  windows; the **gear** button opens Settings (PIN). Right-click the widget itself for the same menu
+  as the tray icon. Left-click the tray icon to hide or show the widget.
 - **Right-click the tray icon** for the menu: Enable sound, Extend 10 min, Skip today (per prayer),
-  Settings, Quit.
+  Hide/Show widget, Pin widget on top, web settings page (in sync mode), Settings, Quit.
 - **Settings** (PIN): district, calculation method, Asr school, Friday Jumu'ah time; per prayer:
-  on/off, + minutes after Waqt, round up step, +/- minutes, fixed time, silence minutes before and
-  after; Enable sound button on/off and PIN; sync setup; Test mode; Change PIN. A live preview line
-  at the top shows today's next times.
-- **Test mode**: tick **Test mode** in Settings, pick a date and time (or press **1 min before next
-  silence**), and press OK. The widget treats its clock as that time, so you can watch it turn red,
-  silence the PC and come back. The speakers are muted for real during this. Press **Stop test
-  mode** (or untick Test mode) and OK to return to the real clock.
+  on/off, + minutes after Waqt, round up step, +/- minutes, fixed time (tick the box and pick the
+  time with the clock arrows, shown as AM/PM), silence minutes before and after; Enable sound button
+  on/off and PIN; sync setup and **Open web settings page**; Test mode; Change PIN. A live preview
+  line at the top shows today's next times.
+- **Test mode**: tick **Test mode** in Settings and either pick a date and time, or press **Test
+  next silence now** (it jumps to the start of the next enabled prayer's silence). Press **Save**:
+  the widget treats its clock as that time, turns red and mutes the PC at once. The speakers are
+  muted for real during this. Press **Stop test mode** (or untick Test mode) and **Save** to return
+  to the real clock.
 - **Skip today**: skips that prayer's silence window for today only. **Extend 10 min**: keeps the
   current silence going longer.
 

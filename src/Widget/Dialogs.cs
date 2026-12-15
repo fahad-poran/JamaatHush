@@ -197,7 +197,7 @@ namespace JamaatHush.Widget
             syncPanel.Controls.Add(btnTest);
             status = Ui.Lbl("", 140, 102, 284, 44, Ui.MakeFont(8.5f, FontStyle.Regular), Color.FromArgb(80, 80, 80));
             syncPanel.Controls.Add(status);
-            syncPanel.Controls.Add(Ui.Lbl("No account needed. Both PCs use the same server address and passphrase.", 0, 152, 420, 34, Ui.MakeFont(8.5f, FontStyle.Regular), Color.FromArgb(120, 120, 120)));
+            syncPanel.Controls.Add(Ui.Lbl("No account needed. Both PCs use the same server address and passphrase. Open that address in a browser on any device to see the web settings page.", 0, 150, 420, 46, Ui.MakeFont(8.5f, FontStyle.Regular), Color.FromArgb(120, 120, 120)));
 
             GroupBox gbPin = new GroupBox();
             gbPin.Text = "Settings PIN";
@@ -345,6 +345,8 @@ namespace JamaatHush.Widget
             syncPanel.Controls.Add(txtName);
             Button btnTest = Ui.Btn("Test connection", 0, 108, 130, 30);
             syncPanel.Controls.Add(btnTest);
+            Button btnWeb = Ui.Btn("Open web page", 0, 144, 130, 26);
+            syncPanel.Controls.Add(btnWeb);
             status = Ui.Lbl("", 140, 106, 292, 58, Ui.MakeFont(8.5f, FontStyle.Regular), Color.FromArgb(80, 80, 80));
             syncPanel.Controls.Add(status);
 
@@ -369,8 +371,29 @@ namespace JamaatHush.Widget
                 status.Text = "Checking...";
                 Application.DoEvents();
                 string err = SyncClient.TestConnection(txtServer.Text, txtPass.Text.Trim());
-                if (err.Length == 0) { status.ForeColor = Color.FromArgb(30, 130, 60); status.Text = "Connected to the server."; }
+                if (err.Length == 0) { status.ForeColor = Color.FromArgb(30, 130, 60); status.Text = "Connected to the server. Open the web page to see it in a browser."; }
                 else { status.ForeColor = Color.FromArgb(179, 38, 30); status.Text = err; }
+            };
+            btnWeb.Click += delegate
+            {
+                string url = SyncClient.NormalizeServer(txtServer.Text);
+                if (url.Length == 0)
+                {
+                    status.ForeColor = Color.FromArgb(179, 38, 30);
+                    status.Text = "Enter the server address first.";
+                    return;
+                }
+                try
+                {
+                    System.Diagnostics.Process.Start(url);
+                    status.ForeColor = Color.FromArgb(80, 80, 80);
+                    status.Text = "Opened " + url + " in your browser. Sign in with the passphrase.";
+                }
+                catch
+                {
+                    status.ForeColor = Color.FromArgb(179, 38, 30);
+                    status.Text = "Could not open the browser. Type this address in a browser: " + url;
+                }
             };
 
             btnSave.Click += delegate

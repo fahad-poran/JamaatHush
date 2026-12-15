@@ -1,0 +1,41 @@
+# Changelog
+
+## v1.0.1
+
+Fixes reported after installing v1.0.0 on a live PC.
+
+### Bug fixes
+
+- **Fixed time is now a clock picker, not a text box.** v1.0.0 took the fixed time as typed
+  `HH:mm` text. Typing `1:05` for Dhuhr was read as 1:05 AM, which pushed Dhuhr's silence window
+  into the early morning; the widget then correctly (but confusingly) showed Asr 4:00 PM as the
+  next Jamaat. Fixed times and Friday Jumu'ah now use a 12-hour AM/PM picker with a checkbox
+  (ticked = use this exact time, unticked = use the rounding rule), so a wrong AM/PM cannot be
+  typed by accident.
+- **Test mode now does what it says.** The old test mode defaulted to the current time, which was
+  usually outside any silence window, so pressing Save changed nothing. There is now a
+  **Test next silence now** button that jumps to the start of the next enabled prayer's silence
+  window; pressing **Save** turns the widget red and mutes the PC at once. A status line explains
+  the next step, and **Stop test mode** + **Save** returns to the real clock.
+- **Status dot is always visible.** In single-PC mode the widget now shows the grey dot
+  (previously the dot was only drawn in sync mode).
+
+### Improvements
+
+- **Pin button on the widget** keeps it on top of all windows (also in the tray menu). The pin is
+  highlighted when on and the choice is remembered.
+- **Gear button and right-click on the widget** open Settings (PIN) and the same menu as the tray
+  icon, so everything is reachable from the widget itself.
+- **Web settings page link everywhere it is useful:** a **Open web settings page** button in
+  Settings (sync section), an **Open web page** button in Sync setup, and a permanent tray menu
+  item. The configured web address is shown in Settings.
+- **First-run tip** on the widget pointing to right-click / tray / gear, shown once.
+- README and screenshot updated for the new widget layout and test-mode flow.
+
+## v1.0.0
+
+- First release: automatic prayer and Jamaat times (64 BD districts, Adhan-port astronomy,
+  calculation method, Asr school, Friday Jumu'ah), per-prayer overrides (fixed time, +/- minutes,
+  rounding step, silence minutes), safe volume mute/restore via Core Audio with snapshot file and
+  `--restore-volume` recovery, Enable sound / Extend 10 min / Skip today, PIN-gated Settings and
+  Quit, single-PC or Cloudflare Worker + D1 sync with web settings page, one-line installer.
