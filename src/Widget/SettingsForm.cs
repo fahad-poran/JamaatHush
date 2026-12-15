@@ -21,6 +21,7 @@ namespace JamaatHush.Widget
         DateTimePicker[] dtFixed = new DateTimePicker[5];
         NumericUpDown[] numBefore = new NumericUpDown[5];
         NumericUpDown[] numAfter = new NumericUpDown[5];
+        Label[] lblToday = new Label[5];
 
         Label lblPreview, lblError, lblSync, lblTestInfo;
         string userError = "", warnings = "";
@@ -258,9 +259,9 @@ namespace JamaatHush.Widget
         void BuildRules(Panel scroll)
         {
             GroupBox g = Group(scroll, "Jamaat rule per prayer  -  Jamaat = ceil((Waqt + after) / round up) x round up, then +/- min", 10, 212, 684, 232, fontSmall);
-            string[] heads = { "Prayer", "On", "+ after Waqt", "Round up", "+/- min", "Fixed time", "Silence before", "Silence after" };
-            int[] xs = { 10, 66, 94, 160, 236, 294, 408, 512 };
-            int[] hw = { 56, 24, 64, 70, 56, 104, 82, 80 };
+            string[] heads = { "Prayer", "On", "+ after Waqt", "Round up", "+/- min", "Fixed time", "Before", "After", "Today's Jamaat" };
+            int[] xs = { 10, 68, 96, 158, 236, 294, 406, 466, 528 };
+            int[] hw = { 54, 24, 64, 70, 56, 104, 54, 54, 146 };
             for (int c = 0; c < heads.Length; c++)
                 g.Controls.Add(Ui.Lbl(heads[c], xs[c], 24, hw[c], 18, fontHead, Color.FromArgb(80, 80, 80)));
 
@@ -296,6 +297,9 @@ namespace JamaatHush.Widget
                 numAfter[i] = Num(xs[7], y, 54, 0, 180, 30);
                 g.Controls.Add(numAfter[i]);
 
+                lblToday[i] = Ui.Lbl("", xs[8], y + 4, 146, 20, fontHead, Color.FromArgb(20, 20, 20));
+                g.Controls.Add(lblToday[i]);
+
                 chkOn[i].CheckedChanged += delegate { if (!loading) UpdatePreview(); };
                 numOffset[i].ValueChanged += delegate { if (!loading) UpdatePreview(); };
                 cmbStep[i].SelectedIndexChanged += delegate { if (!loading) UpdatePreview(); };
@@ -304,7 +308,7 @@ namespace JamaatHush.Widget
                 numBefore[i].ValueChanged += delegate { if (!loading) UpdatePreview(); };
                 numAfter[i].ValueChanged += delegate { if (!loading) UpdatePreview(); };
             }
-            g.Controls.Add(Ui.Lbl("Tick 'Fixed time' to pick an exact time. Unticked = rounding rule. Fajr and Isha are off by default.", 12, 200, 660, 20, fontSmall, Color.FromArgb(110, 110, 110)));
+            g.Controls.Add(Ui.Lbl("Tick 'Fixed time' to pick an exact time. Unticked = rounding rule. Before/After = minutes to mute before and after Jamaat.\r\n'Today's Jamaat' is the time the app will use today for each prayer. Fajr and Isha are off by default.", 12, 194, 664, 34, fontSmall, Color.FromArgb(110, 110, 110)));
         }
 
         void BuildSilence(Panel scroll)
@@ -669,6 +673,12 @@ namespace JamaatHush.Widget
                 {
                     PrayerSlot sl = plan.Slots[i];
                     s[i] = sl.Name + " " + SettingsDoc.FormatTime12(sl.Waqto) + " -> " + SettingsDoc.FormatTime12(sl.Jamaat) + (sl.Enabled ? "" : " (off)");
+                    string tag = sl.Source == "jumuah" ? " Jumu'ah" : (sl.Source == "fixed" ? " fixed" : "");
+                    if (lblToday[i] != null)
+                    {
+                        lblToday[i].Text = SettingsDoc.FormatTime12(sl.Jamaat) + tag + (sl.Enabled ? "" : " (off)");
+                        lblToday[i].ForeColor = sl.Enabled ? Color.FromArgb(20, 20, 20) : Color.FromArgb(130, 130, 130);
+                    }
                 }
                 string jm = "";
                 if (plan.IsFriday && d.JumuahTime.Length > 0)
@@ -682,6 +692,7 @@ namespace JamaatHush.Widget
             catch (Exception ex)
             {
                 lblPreview.Text = "Preview not available: " + ex.Message;
+                for (int i = 0; i < 5; i++) if (lblToday[i] != null) lblToday[i].Text = "";
                 warnings = "";
             }
             RefreshMessage();

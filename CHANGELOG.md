@@ -1,5 +1,26 @@
 # Changelog
 
+## v1.0.4
+
+### Improvements
+
+- **Today's Jamaat is shown for every prayer.** The Settings window's prayer table and the web
+  settings page both have a new **Today's Jamaat** column that shows the Jamaat time the app will
+  use today for each prayer - rounded rules as well as fixed times. Fixed times are tagged `fixed`,
+  Friday Dhuhr is tagged `Jumu'ah`, and disabled prayers are greyed out with `(off)`. On the web
+  page the column also shows each prayer's waqt and how the time was made (auto rule / fixed time /
+  Jumu'ah), updates live as you change the city, method or rules, and has a "Today in <city> - <date>"
+  line above the table. The prayer calculation was ported to JavaScript so the preview matches the
+  widget exactly.
+- **Smoother rounded corners on the widget.** The normal and red alert views now use the native
+  Windows 11 rounded corners (DWM window corner preference) instead of a clipped window region, so
+  the corners are as smooth as the LinkDropWidget sibling. Older Windows versions keep the region
+  fallback.
+- **Web settings page: the sign-in card now disappears after sign-in.** Its CSS `display: grid`
+  overrode the `hidden` attribute and left the passphrase box on screen above the settings.
+- **README:** the deployed sync server / web settings page address
+  `https://jamaathush.itdesk-791.workers.dev/` is documented.
+
 ## Sync server
 
 - **Deploying from the repository root now works.** Cloudflare's Deploy to Cloudflare button and

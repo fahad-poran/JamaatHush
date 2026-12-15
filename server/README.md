@@ -5,7 +5,9 @@ times, Jamaat rules, silence windows), one version number, and the list of PCs t
 also serves the browser settings page in `public/`.
 
 Most people set it up with the **Deploy to Cloudflare** button in the
-[main README](../README.md#2-sync-between-two-pcs-optional-one-time).
+[main README](../README.md#2-sync-between-two-pcs-optional-one-time). This project's own deployment
+is at <https://jamaathush.itdesk-791.workers.dev/> (it needs the deployment's `PASSPHRASE` to sign
+in).
 
 The repository root also has a `wrangler.toml` and `package.json` that point at `server/`, so
 connecting the whole repository in Cloudflare (Workers Builds with the default root directory)

@@ -49,6 +49,13 @@ fixed Dhuhr time (empty = use the rule).
 4. **Silence window**: from 5 minutes before Jamaat until 30 minutes after Jamaat. Every prayer's
    "before" and "after" minutes can be changed.
 
+**Today's Jamaat** is shown for every prayer, not only for fixed times: the bottom of the Settings
+window (widget) and the web settings page both have a **Today's Jamaat** column. For each prayer it
+shows the Jamaat time the app has worked out for today (rounded from the waqt, or the fixed time),
+with the waqt and whether the time came from the auto rule, a fixed time or Friday Jumu'ah. Prayers
+that are switched off are greyed out and marked `(off)`. The web column updates live while you
+change the city, method or any rule.
+
 ## 1. Install (one PC)
 
 Open **PowerShell** (Start → type PowerShell) and run:
@@ -97,7 +104,8 @@ a local copy, so silence still works when the internet is down.
 5. Find your **server address**: open **Workers & Pages** in Cloudflare, click **jamaathush**. It
    looks like `https://jamaathush.yourname.workers.dev`. Open it in a browser and sign in with your
    passphrase: that is the **web settings page**, where you can change settings from any device and
-   see which PCs are connected.
+   see which PCs are connected. This project's own deployment is
+   <https://jamaathush.itdesk-791.workers.dev/> (you still need the passphrase to sign in).
 
 Now, on **each PC**: first run → **Sync with another PC** → type the server address, the passphrase
 and a name for this PC (like `Office PC` or `Announcement PC`), then **Test connection** → OK. You can
@@ -123,8 +131,10 @@ the same status and lists every PC with its version.
 
 **Open the web settings page** from the app: Settings → **Open web settings page**, or the tray menu
 (or widget right-click menu) → **Open web settings page**, or Sync setup → **Open web page**. It is
-the same address as your server, so you can also type it in any browser and sign in with the
-passphrase.
+the same address as your server (`https://jamaathush.itdesk-791.workers.dev/` for this deployment),
+so you can also type it in any browser and sign in with the passphrase. The **Jamaat rule per
+prayer** table has a **Today's Jamaat** column showing the time the app will use today for each
+prayer, with its waqt and whether it came from the auto rule, a fixed time or Jumu'ah.
 
 ## Everyday use
 
@@ -137,8 +147,12 @@ passphrase.
   on/off, + minutes after Waqt, round up step, +/- minutes, fixed time (tick the box and pick the
   time with the clock arrows, shown as AM/PM), silence minutes before and after; Enable sound button
   on/off and PIN; sync setup and **Open web settings page**; Test mode; Change PIN. A live preview
-  line at the top shows today's next times. If a fixed time is hours away from that prayer's waqt,
-  an orange warning appears next to Save (for example a fixed time left at 1:05 AM for Dhuhr).
+  line at the top shows today's next times. The **Today's Jamaat** column in the prayer table shows
+  the Jamaat time the app will use today for every prayer - the rounded rule as well as fixed times
+  (tagged `fixed`, or `Jumu'ah` on Fridays), greyed out with `(off)` when the prayer is off - so you
+  can check the detected time for each prayer at a glance. If a fixed time is hours away from that
+  prayer's waqt, an orange warning appears next to Save (for example a fixed time left at 1:05 AM for
+  Dhuhr).
 - **Test mode**: tick **Test mode** in Settings (or press **Test next silence now**). Ticking it
   jumps the test time to the start of the next enabled prayer's silence window, so pressing **Save**
   always turns the widget red and mutes the PC at once. You can still pick another date and time

@@ -17,6 +17,10 @@ namespace JamaatHush.Widget
         [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hWnd, int msg, int wParam, int lParam);
         [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool DestroyIcon(IntPtr hIcon);
+        [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hWnd, int attr, ref int val, int size);
+        const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+        const int DWMWCP_ROUND = 2;
+        bool dwmRound = false;
 
         Config cfg;
         SettingsDoc doc;
@@ -168,6 +172,17 @@ namespace JamaatHush.Widget
                 }
                 BeginInvoke((MethodInvoker)delegate { SyncNow(); });
             };
+        }
+
+        // Windows 11 rounds the window with smooth anti-aliased corners (same as LinkDrop);
+        // only fall back to a hard Region clip on older Windows.
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            int pref = DWMWCP_ROUND;
+            try { dwmRound = DwmSetWindowAttribute(Handle, DWMWA_WINDOW_CORNER_PREFERENCE, ref pref, 4) == 0; }
+            catch { dwmRound = false; }
+            ApplyRegion();
         }
 
         // ---------- helpers ----------
@@ -626,6 +641,17 @@ namespace JamaatHush.Widget
         // in the red alert view as well.
         void ApplyRegion()
         {
+            if (dwmRound)
+            {
+                if (Region != null)
+                {
+                    Region old = Region;
+                    Region = null;
+                    old.Dispose();
+                }
+                regionSize = Size;
+                return;
+            }
             if (Width <= 0 || Height <= 0 || regionSize == Size) return;
             regionSize = Size;
             using (GraphicsPath p = Ui.Round(new RectangleF(0, 0, Width, Height), Sf(10)))
@@ -731,7 +757,8 @@ namespace JamaatHush.Widget
         {
             int w = ClientSize.Width, h = ClientSize.Height;
             soundRect = Rectangle.Empty;
-            Ui.FillRound(g, Ui.Card, new RectangleF(0.5f, 0.5f, w - 1, h - 1), Sf(10));
+            if (dwmRound) g.Clear(Ui.Card);
+            else Ui.FillRound(g, Ui.Card, new RectangleF(0.5f, 0.5f, w - 1, h - 1), Sf(10));
             int pad = S(12);
             Color headCol = FakeActive ? Ui.Amber : Ui.Dim;
             TextRenderer.DrawText(g, FakeActive ? "NEXT JAMAAT \u00B7 TEST MODE" : "NEXT JAMAAT", fontTiny,
@@ -770,7 +797,8 @@ namespace JamaatHush.Widget
         void PaintSilence(Graphics g)
         {
             int w = ClientSize.Width, h = ClientSize.Height;
-            Ui.FillRound(g, Ui.Danger, new RectangleF(0.5f, 0.5f, w - 1, h - 1), Sf(10));
+            if (dwmRound) g.Clear(Ui.Danger);
+            else Ui.FillRound(g, Ui.Danger, new RectangleF(0.5f, 0.5f, w - 1, h - 1), Sf(10));
             int pad = S(12);
             int em = S(22);
             int bs = S(22);

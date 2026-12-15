@@ -12,6 +12,7 @@
     --soft: #eef2fa;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html { -webkit-text-size-adjust: 100%; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
   .wrap { max-width: 900px; margin: 0 auto; padding: 22px 16px 60px; }
@@ -32,10 +33,14 @@
   input[type=number] { text-align: center; padding: 0 4px; }
   .hint { color: var(--muted); font-size: 12.5px; margin: 8px 0 0; }
   .scroll-x { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
-  table.prayers { border-collapse: collapse; width: 100%; min-width: 640px; }
+  table.prayers { border-collapse: collapse; width: 100%; min-width: 800px; }
   table.prayers th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.3px; color: var(--muted); text-align: left; padding: 4px 5px 8px; font-weight: 700; white-space: nowrap; }
   table.prayers td { padding: 4px 5px; vertical-align: middle; }
   table.prayers td.pname { font-weight: 600; width: 78px; white-space: nowrap; }
+  table.prayers td.today { white-space: nowrap; padding-left: 10px; }
+  .today-val { font-weight: 700; font-size: 14px; color: var(--text); }
+  .today-val.off { color: #98a2b3; font-weight: 600; }
+  .today-sub { display: block; font-size: 11.5px; color: var(--muted); }
   table.prayers input[type=number] { width: 62px; }
   table.prayers input.tfixed { width: 70px; text-align: center; }
   table.prayers select { width: 76px; padding: 0 4px; }
@@ -133,17 +138,18 @@
 
   <div class="card">
     <h2>Jamaat rule per prayer <small>Jamaat = ceil((Waqt + after) / round up) &times; round up, then +/&minus; min</small></h2>
+    <p class="verline" id="todayInfo"></p>
     <div class="scroll-x">
       <table class="prayers">
         <thead>
           <tr>
-            <th>Prayer</th><th>On</th><th>+ after Waqt</th><th>Round up</th><th>+/&minus; min</th><th>Fixed time</th><th>Silence before</th><th>Silence after</th>
+            <th>Prayer</th><th>On</th><th>+ after Waqt</th><th>Round up</th><th>+/&minus; min</th><th>Fixed time</th><th>Silence before</th><th>Silence after</th><th>Today's Jamaat</th>
           </tr>
         </thead>
         <tbody id="prayerRows"></tbody>
       </table>
     </div>
-    <p class="hint">Fixed time overrides the rule (24-hour HH:mm, leave empty for rounding). Silence window = "before" minutes before Jamaat until "after" minutes after Jamaat. Fajr and Isha are off by default.</p>
+    <p class="hint">Fixed time overrides the rule (24-hour HH:mm, leave empty for rounding). "Today's Jamaat" is the time the app will use today for each prayer (waqt plus the rule, or the fixed time). Silence window = "before" minutes before Jamaat until "after" minutes after Jamaat. Fajr and Isha are off by default.</p>
     <div class="actions">
       <button id="saveBtn" class="primary">Save settings</button>
       <button id="reloadBtn2" class="ghost">Reload from server</button>
@@ -269,6 +275,260 @@
     try { return new Date(ms).toLocaleString(); } catch (e) { return ''; }
   }
 
+  // ---------- prayer time calculation (same algorithm as the widget / Salat Desk) ----------
+
+  var DEG2RAD = 0.017453292519943295769236907684886;
+  var RAD2DEG = 57.295779513082320876798154814105;
+  var METHOD_ADJUST = {
+    MuslimWorldLeague: { dhuhr: 1 },
+    Egyptian: { dhuhr: 1 },
+    Karachi: { dhuhr: 1 },
+    Dubai: { sunrise: -3, dhuhr: 3, asr: 3, maghrib: 3 },
+    MoonsightingCommittee: { dhuhr: 5, maghrib: 3 },
+    NorthAmerica: { dhuhr: 1 },
+    Singapore: { dhuhr: 1 }
+  };
+  function toRad(d) { return d * DEG2RAD; }
+  function toDeg(r) { return r * RAD2DEG; }
+  function unwindAngle(v) { return v - 360 * Math.floor(v / 360); }
+  function normalizeWithBound(v, max) { return v - max * Math.floor(v / max); }
+  function roundEven(x) {
+    var f = Math.floor(x), d = x - f;
+    if (d < 0.5) return f;
+    if (d > 0.5) return f + 1;
+    return Math.abs(f % 2) === 0 ? f : f + 1;
+  }
+  function closestAngle(a) {
+    if (a >= -180 && a <= 180) return a;
+    return a - 360 * roundEven(a / 360);
+  }
+  function julianDay(ms) { return ms / 86400000 + 2440587.5; }
+  function meanSolarLongitude(T) { return unwindAngle(280.4664567 + 36000.76983 * T + 0.0003032 * T * T); }
+  function meanLunarLongitude(T) { return unwindAngle(218.3165 + 481267.8813 * T); }
+  function meanSolarAnomaly(T) { return unwindAngle(357.52911 + 35999.05029 * T - 0.0001537 * T * T); }
+  function solarEquationOfTheCenter(T, M) {
+    var Mr = toRad(M);
+    var t1 = (1.914602 - 0.004817 * T - 0.000014 * T * T) * Math.sin(Mr);
+    var t2 = (0.019993 - 0.000101 * T) * Math.sin(2 * Mr);
+    var t3 = 0.000289 * Math.sin(3 * Mr);
+    return t1 + t2 + t3;
+  }
+  function apparentSolarLongitude(T, L0) {
+    var lon = L0 + solarEquationOfTheCenter(T, meanSolarAnomaly(T));
+    var node = 125.04 - 1934.136 * T;
+    return unwindAngle(lon - 0.00569 - 0.00478 * Math.sin(toRad(node)));
+  }
+  function ascendingLunarNodeLongitude(T) {
+    var node = 125.04452 - 1934.136261 * T + 0.0020708 * T * T + (T * T * T) / 450000;
+    return unwindAngle(node);
+  }
+  function meanObliquityOfTheEcliptic(T) {
+    return 23.439291 - 0.013004167 * T - 0.0000001639 * T * T + 0.0000005036 * T * T * T;
+  }
+  function apparentObliquityOfTheEcliptic(T, eps0) {
+    var O = 125.04 - 1934.136 * T;
+    return eps0 + 0.00256 * Math.cos(toRad(O));
+  }
+  function meanSiderealTime(T) {
+    var JD = T * 36525 + 2451545.0;
+    var theta = 280.46061837 + 360.98564736629 * (JD - 2451545) + 0.000387933 * T * T - (T * T * T) / 38710000;
+    return unwindAngle(theta);
+  }
+  function nutationInLongitude(T, L0, Lp, node) {
+    var t1 = (-17.2 / 3600) * Math.sin(toRad(node));
+    var t2 = (1.32 / 3600) * Math.sin(2 * toRad(L0));
+    var t3 = (0.23 / 3600) * Math.sin(2 * toRad(Lp));
+    var t4 = (0.21 / 3600) * Math.sin(2 * toRad(node));
+    return t1 - t2 - t3 + t4;
+  }
+  function nutationInObliquity(T, L0, Lp, node) {
+    var t1 = (9.2 / 3600) * Math.cos(toRad(node));
+    var t2 = (0.57 / 3600) * Math.cos(2 * toRad(L0));
+    var t3 = (0.10 / 3600) * Math.cos(2 * toRad(Lp));
+    var t4 = (0.09 / 3600) * Math.cos(2 * toRad(node));
+    return t1 + t2 + t3 - t4;
+  }
+  function solarCoord(jd) {
+    var T = (jd - 2451545.0) / 36525;
+    var L0 = meanSolarLongitude(T);
+    var Lp = meanLunarLongitude(T);
+    var node = ascendingLunarNodeLongitude(T);
+    var lambda = toRad(apparentSolarLongitude(T, L0));
+    var theta0 = meanSiderealTime(T);
+    var dPsi = nutationInLongitude(T, L0, Lp, node);
+    var dEps = nutationInObliquity(T, L0, Lp, node);
+    var eps0 = meanObliquityOfTheEcliptic(T);
+    var epsApp = toRad(apparentObliquityOfTheEcliptic(T, eps0));
+    return {
+      declination: toDeg(Math.asin(Math.sin(epsApp) * Math.sin(lambda))),
+      rightAscension: unwindAngle(toDeg(Math.atan2(Math.cos(epsApp) * Math.sin(lambda), Math.cos(lambda)))),
+      apparentSiderealTime: theta0 + ((dPsi * 3600) * Math.cos(toRad(eps0 + dEps))) / 3600
+    };
+  }
+  function interpolate(y2, y1, y3, n) {
+    var a = y2 - y1, b = y3 - y2, c = b - a;
+    return y2 + (n / 2) * (a + b + n * c);
+  }
+  function interpolateAngles(y2, y1, y3, n) {
+    var a = unwindAngle(y2 - y1), b = unwindAngle(y3 - y2), c = b - a;
+    return y2 + (n / 2) * (a + b + n * c);
+  }
+  function approximateTransit(L, theta0, alpha2) {
+    return normalizeWithBound((alpha2 - L - theta0) / 360, 1);
+  }
+  function correctedTransit(m0, L, theta0, alpha2, alpha1, alpha3) {
+    var theta = unwindAngle(theta0 + 360.985647 * m0);
+    var alpha = unwindAngle(interpolateAngles(alpha2, alpha1, alpha3, m0));
+    var H = closestAngle(theta + L - alpha);
+    return (m0 + H / -360) * 24;
+  }
+  function altitudeOfCelestialBody(phi, delta, H) {
+    var term1 = Math.sin(toRad(phi)) * Math.sin(toRad(delta));
+    var term2 = Math.cos(toRad(phi)) * Math.cos(toRad(delta)) * Math.cos(toRad(H));
+    return toDeg(Math.asin(term1 + term2));
+  }
+  function correctedHourAngle(m0, h0, lat, lon, afterTransit, theta0, alpha2, alpha1, alpha3, delta2, delta1, delta3) {
+    var term1 = Math.sin(toRad(h0)) - Math.sin(toRad(lat)) * Math.sin(toRad(delta2));
+    var term2 = Math.cos(toRad(lat)) * Math.cos(toRad(delta2));
+    var H0 = toDeg(Math.acos(term1 / term2));
+    var m = afterTransit ? m0 + H0 / 360 : m0 - H0 / 360;
+    var theta = unwindAngle(theta0 + 360.985647 * m);
+    var alpha = unwindAngle(interpolateAngles(alpha2, alpha1, alpha3, m));
+    var delta = interpolate(delta2, delta1, delta3, m);
+    var H = theta + lon - alpha;
+    var h = altitudeOfCelestialBody(lat, delta, H);
+    var term3 = h - h0;
+    var term4 = 360 * Math.cos(toRad(delta)) * Math.cos(toRad(lat)) * Math.sin(toRad(H));
+    return (m + term3 / term4) * 24;
+  }
+  function solarTime(dateMsUTC, lat, lon) {
+    var prev = solarCoord(julianDay(dateMsUTC - 86400000));
+    var cur = solarCoord(julianDay(dateMsUTC));
+    var next = solarCoord(julianDay(dateMsUTC + 86400000));
+    var m0 = approximateTransit(lon, cur.apparentSiderealTime, cur.rightAscension);
+    function ha(angle, after) {
+      return correctedHourAngle(m0, angle, lat, lon, after, cur.apparentSiderealTime, cur.rightAscension,
+        prev.rightAscension, next.rightAscension, cur.declination, prev.declination, next.declination);
+    }
+    return {
+      transit: correctedTransit(m0, lon, cur.apparentSiderealTime, cur.rightAscension, prev.rightAscension, next.rightAscension),
+      sunrise: ha(-50 / 60, false),
+      sunset: ha(-50 / 60, true),
+      hourAngle: ha,
+      afternoon: function (shadow) {
+        var tangent = Math.abs(lat - cur.declination);
+        var inverse = shadow + Math.tan(toRad(tangent));
+        return ha(toDeg(Math.atan(1.0 / inverse)), true);
+      }
+    };
+  }
+  function timeDate(value, dateMs) {
+    if (value === null || !isFinite(value)) return null;
+    var hours = Math.floor(value);
+    var minutes = Math.floor((value - hours) * 60);
+    var seconds = Math.floor((value - (hours + minutes / 60)) * 3600);
+    return dateMs + hours * 3600000 + minutes * 60000 + seconds * 1000;
+  }
+  function roundedMinuteMs(ms) {
+    return roundEven(ms / 60000) * 60000;
+  }
+  function isLeapYear(y) { return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; }
+  function daysSinceSolstice(dayOfYear, year, lat) {
+    var isLeap = isLeapYear(year);
+    var southernOffset = isLeap ? 173 : 172;
+    var daysInYear = isLeap ? 366 : 365;
+    var d;
+    if (lat >= 0) { d = dayOfYear + 10; if (d >= daysInYear) d -= daysInYear; }
+    else { d = dayOfYear - southernOffset; if (d < 0) d += daysInYear; }
+    return d;
+  }
+  function twilightAdjust(a, b, c, d, dyy) {
+    if (dyy < 91) return a + (b - a) / 91 * dyy;
+    if (dyy < 137) return b + (c - b) / 46 * (dyy - 91);
+    if (dyy < 183) return c + (d - c) / 46 * (dyy - 137);
+    if (dyy < 229) return d + (c - d) / 46 * (dyy - 183);
+    if (dyy < 275) return c + (b - c) / 46 * (dyy - 229);
+    return b + (a - b) / 91 * (dyy - 275);
+  }
+  function seasonAdjustedMorningTwilight(lat, dayOfYear, year, sunriseMs) {
+    var al = Math.abs(lat);
+    var a = 75 + (28.65 / 55) * al, b = 75 + (19.44 / 55) * al, c = 75 + (32.74 / 55) * al, d = 75 + (48.10 / 55) * al;
+    var dyy = daysSinceSolstice(dayOfYear, year, lat);
+    return sunriseMs - roundEven(twilightAdjust(a, b, c, d, dyy) * 60) * 1000;
+  }
+  function seasonAdjustedEveningTwilight(lat, dayOfYear, year, sunsetMs) {
+    var al = Math.abs(lat);
+    var a = 75 + (25.60 / 55) * al, b = 75 + (2.050 / 55) * al, c = 75 - (9.210 / 55) * al, d = 75 + (6.140 / 55) * al;
+    var dyy = daysSinceSolstice(dayOfYear, year, lat);
+    return sunsetMs + roundEven(twilightAdjust(a, b, c, d, dyy) * 60) * 1000;
+  }
+  function modDay(m) { return ((m % 1440) + 1440) % 1440; }
+  function hhmmMinutes(s) {
+    var t = normTime(s);
+    if (!t) return null;
+    return parseInt(t.slice(0, 2), 10) * 60 + parseInt(t.slice(3, 5), 10);
+  }
+  function formatMin12(mins) {
+    mins = modDay(mins);
+    var h = Math.floor(mins / 60), mi = mins % 60;
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    return h12 + ':' + pad2(mi) + (h < 12 ? ' AM' : ' PM');
+  }
+  function computePrayerTimes(d, year, month, day) {
+    var dateMs = Date.UTC(year, month - 1, day);
+    var method = METHODS.filter(function (m) { return m[0] === d.method; })[0] || METHODS[0];
+    var methodKey = method[0];
+    var fajrAngle, ishaAngle;
+    if (methodKey === 'Custom') {
+      fajrAngle = d.fajrAngle > 0 ? d.fajrAngle : 18;
+      ishaAngle = d.ishaAngle > 0 ? d.ishaAngle : 18;
+    } else { fajrAngle = method[2]; ishaAngle = method[3]; }
+    var adj = METHOD_ADJUST[methodKey] || {};
+    var st = solarTime(dateMs, d.lat, d.lon);
+    var transit = timeDate(st.transit, dateMs);
+    var sunrise = timeDate(st.sunrise, dateMs);
+    var sunset = timeDate(st.sunset, dateMs);
+    if (transit === null || sunrise === null || sunset === null) return null;
+    var dhuhr = transit, maghrib = sunset;
+    var asr = timeDate(st.afternoon(d.asr === 'Shafi' ? 1.0 : 2.0), dateMs);
+    var night = sunrise + 86400000 - sunset;
+    var moonsight = methodKey === 'MoonsightingCommittee';
+    var fajr = timeDate(st.hourAngle(-fajrAngle, false), dateMs);
+    if (moonsight && d.lat >= 55) fajr = sunrise - 1000 * Math.trunc(night / 7000);
+    var dayOfYear = Math.floor((dateMs - Date.UTC(year, 0, 1)) / 86400000) + 1;
+    var safeFajr = moonsight
+      ? seasonAdjustedMorningTwilight(d.lat, dayOfYear, year, sunrise)
+      : sunrise - Math.trunc(0.5 * night / 1000) * 1000;
+    if (fajr === null || fajr < safeFajr) fajr = safeFajr;
+    var isha = timeDate(st.hourAngle(-ishaAngle, true), dateMs);
+    if (moonsight && d.lat >= 55) isha = sunset + Math.trunc(night / 7000) * 1000;
+    var safeIsha = moonsight
+      ? seasonAdjustedEveningTwilight(d.lat, dayOfYear, year, sunset)
+      : sunset + Math.trunc(0.5 * night / 1000) * 1000;
+    if (isha === null || isha > safeIsha) isha = safeIsha;
+    if (asr === null) return null;
+    function localMin(utcMs, adjust) {
+      return modDay(Math.round((roundedMinuteMs(utcMs + (adjust || 0) * 60000) + 6 * 3600000 - dateMs) / 60000));
+    }
+    return {
+      fajr: localMin(fajr, adj.fajr),
+      sunrise: localMin(sunrise, adj.sunrise),
+      dhuhr: localMin(dhuhr, adj.dhuhr),
+      asr: localMin(asr, adj.asr),
+      maghrib: localMin(maghrib, adj.maghrib),
+      isha: localMin(isha, adj.isha)
+    };
+  }
+  function jamaatFor(key, waqMin, p, isFriday, jumuah) {
+    var fm;
+    if (key === 'dhuhr' && isFriday && (fm = hhmmMinutes(jumuah)) !== null) return { minutes: fm, source: 'jumuah' };
+    if ((fm = hhmmMinutes(p.fixed)) !== null) return { minutes: fm, source: 'fixed' };
+    var step = p.step < 1 ? 1 : Math.floor(p.step);
+    var offset = p.offset < 0 ? 0 : Math.floor(p.offset);
+    var rounded = Math.ceil((waqMin + offset) / step) * step;
+    return { minutes: modDay(rounded + (p.plus | 0)), source: 'auto' };
+  }
+
   function api(path, opts) {
     opts = opts || {};
     var headers = { 'Authorization': 'Bearer ' + pass };
@@ -319,6 +579,11 @@
 
       tr.appendChild(numCell('before-' + k, 0, 120, PRAYER_NAMES[k] + ' silence before'));
       tr.appendChild(numCell('after-' + k, 0, 180, PRAYER_NAMES[k] + ' silence after'));
+
+      var tdToday = document.createElement('td'); tdToday.className = 'today';
+      var val = document.createElement('span'); val.className = 'today-val'; val.id = 'today-val-' + k;
+      var sub = document.createElement('span'); sub.className = 'today-sub'; sub.id = 'today-sub-' + k;
+      tdToday.appendChild(val); tdToday.appendChild(sub); tr.appendChild(tdToday);
 
       tbody.appendChild(tr);
     });
@@ -399,6 +664,31 @@
     }
     return out;
   }
+
+  function updateTodayPreview() {
+    var d;
+    try { d = buildDoc(); } catch (e) { return; }
+    var now = new Date();
+    var y = now.getFullYear(), mo = now.getMonth() + 1, day = now.getDate();
+    var times = computePrayerTimes(d, y, mo, day);
+    if (!times) return;
+    var isFriday = now.getDay() === 5;
+    PRAYER_KEYS.forEach(function (k) {
+      var p = d.prayers[k];
+      var j = jamaatFor(k, times[k], p, isFriday, d.jumuah);
+      var val = $('today-val-' + k), sub = $('today-sub-' + k);
+      if (!val || !sub) return;
+      val.textContent = formatMin12(j.minutes) + (p.on ? '' : ' (off)');
+      val.className = 'today-val' + (p.on ? '' : ' off');
+      var tag = j.source === 'jumuah' ? "Jumu'ah" : (j.source === 'fixed' ? 'fixed time' : 'auto rule');
+      sub.textContent = 'waqt ' + formatMin12(times[k]) + ' \u00B7 ' + tag;
+    });
+    var days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    $('todayInfo').textContent = 'Today in ' + d.city + ' \u2014 ' + days[now.getDay()] + ' ' + day + ' ' + months[mo - 1] +
+      (isFriday && jumuahActive(d.jumuah) ? ' \u00B7 Jumu\'ah day' : '');
+  }
+  function jumuahActive(j) { return hhmmMinutes(j) !== null; }
 
   function diffLabel(oldDoc, newDoc) {
     if (oldDoc) {
@@ -487,6 +777,7 @@
     updated = Number(j.updated) || 0;
     doc = mergeDoc(j.doc);
     setForm(doc);
+    updateTodayPreview();
     dirty = false;
     updateDirtyHint();
     renderDevices();
@@ -622,15 +913,15 @@
 
   function init() {
     buildStatic();
-    $('fMethod').addEventListener('change', function () { updateAngles(); markDirty(); });
+    $('fMethod').addEventListener('change', function () { updateAngles(); markDirty(); updateTodayPreview(); });
     var formRoot = $('appView');
     formRoot.addEventListener('input', function (ev) {
       if (loadingForm) return;
-      if (ev.target && ev.target.closest && ev.target.closest('.card')) markDirty();
+      if (ev.target && ev.target.closest && ev.target.closest('.card')) { markDirty(); updateTodayPreview(); }
     });
     formRoot.addEventListener('change', function (ev) {
       if (loadingForm) return;
-      if (ev.target && (ev.target.tagName === 'SELECT' || ev.target.type === 'checkbox')) markDirty();
+      if (ev.target && (ev.target.tagName === 'SELECT' || ev.target.type === 'checkbox')) { markDirty(); updateTodayPreview(); }
     });
     $('saveBtn').addEventListener('click', save);
     $('reloadBtn2').addEventListener('click', function () {
