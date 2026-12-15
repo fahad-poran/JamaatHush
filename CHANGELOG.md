@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.0.3
+
+Fixes after testing v1.0.2 on a live PC.
+
+### Bug fixes
+
+- **Actions during Test mode no longer leak into the real day.** Pressing **Enable sound** on the
+  red widget during a test stored a "paused" flag for that prayer's real date (`state.json`), so
+  after stopping the test the widget skipped the real Dhuhr and showed Asr. Enable sound, Skip
+  today and Extend 10 min made under test mode now stay in memory only and are dropped when test
+  mode is stopped (events made in test mode are marked `[test mode]` in the log).
+- **Rounded corners in the red alert view.** The window itself is now clipped to the rounded card,
+  so the corners are see-through on any wallpaper instead of showing the dark widget background.
+  (The normal and toast views get the same clean rounded edge.)
+
 ## v1.0.2
 
 Follow-up fix after v1.0.1 was installed on a live PC.

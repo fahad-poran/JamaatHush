@@ -144,7 +144,8 @@ passphrase.
   always turns the widget red and mutes the PC at once. You can still pick another date and time
   with the clock; a line under it tells you whether a prayer is active at that time. The speakers
   are muted for real during this. Press **Stop test mode** (or untick Test mode) and **Save** to
-  return to the real clock.
+  return to the real clock. Enable sound, Skip today and Extend 10 min pressed during a test only
+  affect the test and are discarded when you stop it.
 - **Skip today**: skips that prayer's silence window for today only. **Extend 10 min**: keeps the
   current silence going longer.
 

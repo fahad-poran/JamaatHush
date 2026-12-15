@@ -136,6 +136,7 @@ namespace JamaatHush.Widget
             }
             ClampXY(ref x, ref y, wa);
             Location = new Point(x, y);
+            ApplyRegion();
 
             InitTray();
 
@@ -193,9 +194,16 @@ namespace JamaatHush.Widget
             }
         }
 
+        // Skip / Extend / Enable sound made under the pretend test clock must not stick to
+        // the real day's windows (a test-time pause used to hide that prayer after the test).
+        void ReloadStateAfterTest()
+        {
+            if (!FakeActive) state = Store.LoadState();
+        }
+
         void LogEvent(string message)
         {
-            guard.Log(cfg.DeviceName, message);
+            guard.Log(cfg.DeviceName, message + (FakeActive ? " [test mode]" : ""));
         }
 
         void ClampXY(ref int x, ref int y, Rectangle wa)
@@ -411,7 +419,7 @@ namespace JamaatHush.Widget
         {
             bool nowSkipped = state.IsSkipped(slot);
             state.SetSkipped(slot, !nowSkipped);
-            Store.SaveState(state);
+            if (!FakeActive) Store.SaveState(state);
             LogEvent((nowSkipped ? "Un-skipped " : "Skipped ") + slot.Name + " for " + slot.Jamaat.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
             Evaluate(true);
         }
@@ -421,7 +429,7 @@ namespace JamaatHush.Widget
             if (active == null) return;
             state.ExtendedWindowId = active.Slot.WindowId;
             state.ExtendedMinutes = Math.Min(240, state.ExtendedMinutes + 10);
-            Store.SaveState(state);
+            if (!FakeActive) Store.SaveState(state);
             LogEvent("Extended " + active.Slot.Name + " silence by 10 minutes (total +" + state.ExtendedMinutes + " min)");
             Evaluate(true);
         }
@@ -433,8 +441,8 @@ namespace JamaatHush.Widget
             if (cfg.SoundButtonPin && !PinDialog.RequirePin(this, cfg, "enable sound")) return;
             DateTime now = Now;
             state.PausedWindowId = a.Slot.WindowId;
-            Store.SaveState(state);
-            if (guard.HasSnapshot) guard.Restore(false, cfg.DeviceName, "Enable sound pressed during " + a.Slot.Name);
+            if (!FakeActive) Store.SaveState(state);
+            if (guard.HasSnapshot) guard.Restore(false, cfg.DeviceName, "Enable sound pressed during " + a.Slot.Name + (FakeActive ? " [test mode]" : ""));
             LogEvent("Enable sound pressed during " + a.Slot.Name + " Jamaat at " + now.ToString("HH:mm", CultureInfo.InvariantCulture) + " - sound stays on for the rest of this window");
             mutedForActive = false;
             Evaluate(true);
@@ -461,6 +469,7 @@ namespace JamaatHush.Widget
                     cfg.TestNow = f.TestModeOn ? f.TestNowValue.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) : "";
                     Store.SaveConfig(cfg);
                     ResetFakeAnchor();
+                    ReloadStateAfterTest();
 
                     SettingsDoc newDoc = f.ResultDoc;
                     string newJson = newDoc.ToJson();
@@ -504,6 +513,7 @@ namespace JamaatHush.Widget
                 else
                 {
                     ResetFakeAnchor();
+                    ReloadStateAfterTest();
                     if (f.SyncChangedToSingle)
                     {
                         devices.Clear(); syncOk = false; syncError = "";
@@ -610,6 +620,22 @@ namespace JamaatHush.Widget
             return ToastActive ? 74 : 54;
         }
 
+        Size regionSize = Size.Empty;
+
+        // Clip the window itself to the rounded card so the corners are see-through (not dark)
+        // in the red alert view as well.
+        void ApplyRegion()
+        {
+            if (Width <= 0 || Height <= 0 || regionSize == Size) return;
+            regionSize = Size;
+            using (GraphicsPath p = Ui.Round(new RectangleF(0, 0, Width, Height), Sf(10)))
+            {
+                Region old = Region;
+                Region = new Region(p);
+                if (old != null) old.Dispose();
+            }
+        }
+
         void FitSize()
         {
             int w = S(LogicalW()), h = S(LogicalH());
@@ -625,6 +651,7 @@ namespace JamaatHush.Widget
                 SetBounds(x, y, w, h);
                 adjusting = false;
             }
+            ApplyRegion();
         }
 
         void ScheduleTimer()
