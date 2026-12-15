@@ -1,0 +1,578 @@
+using System;
+using System.Drawing;
+using System.Windows.Forms;
+using JamaatHush.Core;
+
+namespace JamaatHush.Widget
+{
+    public class SettingsForm : Form
+    {
+        readonly Config cfg;
+        SettingsDoc doc;
+
+        ComboBox cmbCity, cmbMethod, cmbAsr;
+        NumericUpDown numFajrAngle, numIshaAngle;
+        TextBox txtJumuah;
+
+        CheckBox[] chkOn = new CheckBox[5];
+        NumericUpDown[] numOffset = new NumericUpDown[5];
+        ComboBox[] cmbStep = new ComboBox[5];
+        NumericUpDown[] numPlus = new NumericUpDown[5];
+        TextBox[] txtFixed = new TextBox[5];
+        NumericUpDown[] numBefore = new NumericUpDown[5];
+        NumericUpDown[] numAfter = new NumericUpDown[5];
+
+        Label lblPreview, lblError, lblSync;
+        CheckBox chkSoundEnabled, chkSoundPin;
+        CheckBox chkTest;
+        DateTimePicker dtTest;
+        Button btnTestNext, btnStopTest, btnSync, btnPin;
+        Font fontUi, fontSmall, fontHead, fontMono, fontBold;
+        bool loading = true;
+        bool suppressPreview = false;
+
+        // tells the widget what happened with the sync section
+        public int SyncAppliedVer = -1;
+        public string SyncAdoptedDocJson = "";
+        public bool SyncChangedToSingle = false;
+
+        public SettingsDoc ResultDoc { get; private set; }
+        public bool TestModeOn { get { return chkTest.Checked; } }
+        public DateTime TestNowValue { get { return dtTest.Value; } }
+
+        public SettingsForm(SettingsDoc current, Config config)
+        {
+            cfg = config;
+            doc = current.Clone();
+            fontUi = Ui.MakeFont(9.5f, FontStyle.Regular);
+            fontSmall = Ui.MakeFont(8.25f, FontStyle.Regular);
+            fontHead = Ui.MakeFont(8.25f, FontStyle.Bold);
+            fontMono = Ui.MakeMono(9.5f, FontStyle.Regular);
+            fontBold = Ui.MakeFont(12f, FontStyle.Bold);
+
+            Text = "JamaatHush Settings";
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false; MinimizeBox = false;
+            StartPosition = FormStartPosition.CenterScreen;
+            ShowInTaskbar = false;
+            TopMost = true;
+            ClientSize = new Size(720, 720);
+            BackColor = Color.White;
+            Font = fontUi;
+
+            Panel scroll = new Panel();
+            scroll.Dock = DockStyle.Fill;
+            scroll.AutoScroll = true;
+            scroll.BackColor = Color.White;
+            Controls.Add(scroll);
+
+            Panel bottom = new Panel();
+            bottom.Dock = DockStyle.Bottom;
+            bottom.Height = 52;
+            bottom.BackColor = Color.FromArgb(245, 246, 248);
+            Controls.Add(bottom);
+            lblError = Ui.Lbl("", 14, 12, 460, 32, fontSmall, Color.FromArgb(179, 38, 30));
+            bottom.Controls.Add(lblError);
+            Button btnSave = Ui.Btn("Save", 586, 10, 120, 32);
+            Button btnCancel = Ui.Btn("Cancel", 482, 10, 96, 32);
+            bottom.Controls.Add(btnSave);
+            bottom.Controls.Add(btnCancel);
+            AcceptButton = btnSave;
+            CancelButton = btnCancel;
+            btnSave.Click += BtnSave_Click;
+            btnCancel.DialogResult = DialogResult.Cancel;
+
+            BuildPreview(scroll);
+            BuildTimes(scroll);
+            BuildRules(scroll);
+            BuildSilence(scroll);
+            BuildTestMode(scroll);
+            BuildSync(scroll);
+
+            LoadDoc(doc);
+            chkSoundEnabled.Checked = cfg.SoundButtonEnabled;
+            chkSoundPin.Checked = cfg.SoundButtonPin;
+            chkTest.Checked = cfg.TestMode;
+            DateTime tn;
+            dtTest.Value = ParseTestNow(cfg.TestNow, out tn) ? tn : DateTime.Now;
+            UpdateTestControls();
+            UpdateSyncLabel();
+
+            loading = false;
+            UpdatePreview();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                if (fontUi != null) fontUi.Dispose();
+                if (fontSmall != null) fontSmall.Dispose();
+                if (fontHead != null) fontHead.Dispose();
+                if (fontMono != null) fontMono.Dispose();
+                if (fontBold != null) fontBold.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
+        static bool ParseTestNow(string s, out DateTime t)
+        {
+            t = DateTime.Now;
+            if (string.IsNullOrEmpty(s)) return false;
+            return DateTime.TryParseExact(s, "yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out t);
+        }
+
+        static GroupBox Group(Panel parent, string title, int x, int y, int w, int h, Font f)
+        {
+            GroupBox g = new GroupBox();
+            g.Text = title;
+            g.Location = new Point(x, y);
+            g.Size = new Size(w, h);
+            g.Font = f;
+            g.BackColor = Color.White;
+            parent.Controls.Add(g);
+            return g;
+        }
+
+        static NumericUpDown Num(int x, int y, int w, int min, int max, int value)
+        {
+            NumericUpDown n = new NumericUpDown();
+            n.Location = new Point(x, y);
+            n.Width = w;
+            n.Minimum = min; n.Maximum = max;
+            n.Value = Math.Max(min, Math.Min(max, value));
+            n.TextAlign = HorizontalAlignment.Center;
+            n.Font = Ui.MakeFont(9.5f, FontStyle.Regular);
+            return n;
+        }
+
+        static NumericUpDown NumDec(int x, int y, int w, decimal min, decimal max, decimal value)
+        {
+            NumericUpDown n = new NumericUpDown();
+            n.Location = new Point(x, y);
+            n.Width = w;
+            n.Minimum = min; n.Maximum = max;
+            n.DecimalPlaces = 1; n.Increment = 0.5m;
+            n.Value = Math.Max(min, Math.Min(max, value));
+            n.TextAlign = HorizontalAlignment.Center;
+            n.Font = Ui.MakeFont(9.5f, FontStyle.Regular);
+            return n;
+        }
+
+        // ---------- sections ----------
+
+        void BuildPreview(Panel scroll)
+        {
+            GroupBox g = Group(scroll, "Today at a glance", 10, 8, 684, 86, fontSmall);
+            lblPreview = Ui.Lbl("", 12, 20, 662, 58, fontMono, Color.FromArgb(30, 30, 30));
+            lblPreview.BackColor = Color.White;
+            g.Controls.Add(lblPreview);
+        }
+
+        void BuildTimes(Panel scroll)
+        {
+            GroupBox g = Group(scroll, "Prayer times (same calculation as Salat Desk)", 10, 98, 684, 108, fontSmall);
+            g.Controls.Add(Ui.Lbl("City", 12, 25, 40, 18, fontSmall, Color.FromArgb(70, 70, 70)));
+            cmbCity = new ComboBox();
+            cmbCity.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbCity.Location = new Point(56, 21); cmbCity.Size = new Size(180, 24);
+            cmbCity.Font = fontUi;
+            foreach (Locations.City c in Locations.All) cmbCity.Items.Add(c.Name);
+            g.Controls.Add(cmbCity);
+
+            g.Controls.Add(Ui.Lbl("Asr school", 252, 25, 64, 18, fontSmall, Color.FromArgb(70, 70, 70)));
+            cmbAsr = new ComboBox();
+            cmbAsr.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbAsr.Location = new Point(320, 21); cmbAsr.Size = new Size(150, 24);
+            cmbAsr.Font = fontUi;
+            cmbAsr.Items.Add("Hanafi (later Asr)");
+            cmbAsr.Items.Add("Shafi (earlier Asr)");
+            g.Controls.Add(cmbAsr);
+
+            g.Controls.Add(Ui.Lbl("Method", 12, 55, 50, 18, fontSmall, Color.FromArgb(70, 70, 70)));
+            cmbMethod = new ComboBox();
+            cmbMethod.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbMethod.Location = new Point(68, 51); cmbMethod.Size = new Size(360, 24);
+            cmbMethod.Font = fontUi;
+            foreach (PrayerMethodOption o in PrayerMethods.All)
+                cmbMethod.Items.Add(o.Label + "  (" + o.FajrAngle + "/" + o.IshaAngle + ")");
+            g.Controls.Add(cmbMethod);
+
+            g.Controls.Add(Ui.Lbl("Fajr angle", 12, 84, 66, 18, fontSmall, Color.FromArgb(70, 70, 70)));
+            numFajrAngle = NumDec(88, 80, 58, 0m, 30m, 18m);
+            g.Controls.Add(numFajrAngle);
+            g.Controls.Add(Ui.Lbl("Isha angle", 160, 84, 56, 18, fontSmall, Color.FromArgb(70, 70, 70)));
+            numIshaAngle = NumDec(218, 80, 58, 0m, 30m, 18m);
+            g.Controls.Add(numIshaAngle);
+            g.Controls.Add(Ui.Lbl("Friday Jumu'ah (Dhuhr) time, 24h HH:mm - optional", 310, 84, 256, 18, fontSmall, Color.FromArgb(70, 70, 70)));
+            txtJumuah = Ui.Txt(570, 80, 60, "");
+            txtJumuah.MaxLength = 5;
+            g.Controls.Add(txtJumuah);
+
+            cmbCity.SelectedIndexChanged += delegate { if (!loading) UpdatePreview(); };
+            cmbMethod.SelectedIndexChanged += delegate { if (loading) return; ApplyMethodAngles(); UpdatePreview(); };
+            cmbAsr.SelectedIndexChanged += delegate { if (!loading) UpdatePreview(); };
+            numFajrAngle.ValueChanged += delegate { if (!loading) UpdatePreview(); };
+            numIshaAngle.ValueChanged += delegate { if (!loading) UpdatePreview(); };
+            txtJumuah.TextChanged += delegate { if (!loading) UpdatePreview(); };
+        }
+
+        void BuildRules(Panel scroll)
+        {
+            GroupBox g = Group(scroll, "Jamaat rule per prayer  -  Jamaat = ceil((Waqt + after) / round up) x round up, then +/- min", 10, 212, 684, 232, fontSmall);
+            string[] heads = { "Prayer", "On", "+ after Waqt", "Round up", "+/- min", "Fixed time", "Silence before", "Silence after" };
+            int[] xs = { 12, 76, 110, 190, 274, 352, 442, 538 };
+            for (int c = 0; c < heads.Length; c++)
+                g.Controls.Add(Ui.Lbl(heads[c], xs[c], 24, c == 0 ? 60 : 84, 18, fontHead, Color.FromArgb(80, 80, 80)));
+
+            for (int i = 0; i < 5; i++)
+            {
+                int y = 46 + i * 30;
+                g.Controls.Add(Ui.Lbl(SettingsDoc.PrayerNames[i], 12, y + 4, 60, 20, fontUi, Color.FromArgb(20, 20, 20)));
+                chkOn[i] = new CheckBox();
+                chkOn[i].Location = new Point(xs[1] + 4, y + 2);
+                chkOn[i].Size = new Size(20, 22);
+                g.Controls.Add(chkOn[i]);
+
+                numOffset[i] = Num(xs[2], y, 58, 0, 120, 0);
+                g.Controls.Add(numOffset[i]);
+
+                cmbStep[i] = new ComboBox();
+                cmbStep[i].DropDownStyle = ComboBoxStyle.DropDownList;
+                cmbStep[i].Location = new Point(xs[3], y);
+                cmbStep[i].Size = new Size(64, 24);
+                cmbStep[i].Font = fontUi;
+                foreach (int s in SettingsDoc.StepChoices) cmbStep[i].Items.Add(s + " min");
+                g.Controls.Add(cmbStep[i]);
+
+                numPlus[i] = Num(xs[4], y, 56, -60, 60, 0);
+                g.Controls.Add(numPlus[i]);
+
+                txtFixed[i] = Ui.Txt(xs[5], y + 1, 66, "");
+                txtFixed[i].MaxLength = 5;
+                g.Controls.Add(txtFixed[i]);
+
+                numBefore[i] = Num(xs[6], y, 56, 0, 120, 5);
+                g.Controls.Add(numBefore[i]);
+
+                numAfter[i] = Num(xs[7], y, 56, 0, 180, 30);
+                g.Controls.Add(numAfter[i]);
+
+                chkOn[i].CheckedChanged += delegate { if (!loading) UpdatePreview(); };
+                numOffset[i].ValueChanged += delegate { if (!loading) UpdatePreview(); };
+                cmbStep[i].SelectedIndexChanged += delegate { if (!loading) UpdatePreview(); };
+                numPlus[i].ValueChanged += delegate { if (!loading) UpdatePreview(); };
+                txtFixed[i].TextChanged += delegate { if (!loading) UpdatePreview(); };
+                numBefore[i].ValueChanged += delegate { if (!loading) UpdatePreview(); };
+                numAfter[i].ValueChanged += delegate { if (!loading) UpdatePreview(); };
+            }
+            g.Controls.Add(Ui.Lbl("Fixed time overrides the rule (24h HH:mm, leave empty for the rounding rule). Fajr and Isha are off by default.", 12, 200, 660, 20, fontSmall, Color.FromArgb(110, 110, 110)));
+        }
+
+        void BuildSilence(Panel scroll)
+        {
+            GroupBox g = Group(scroll, "While silenced", 10, 452, 684, 86, fontSmall);
+            chkSoundEnabled = new CheckBox();
+            chkSoundEnabled.Text = "Show the 'Enable sound' button on the red widget";
+            chkSoundEnabled.Location = new Point(14, 22);
+            chkSoundEnabled.Size = new Size(420, 22);
+            chkSoundEnabled.Font = fontUi;
+            g.Controls.Add(chkSoundEnabled);
+            chkSoundPin = new CheckBox();
+            chkSoundPin.Text = "Ask for the PIN before enabling sound";
+            chkSoundPin.Location = new Point(14, 50);
+            chkSoundPin.Size = new Size(420, 22);
+            chkSoundPin.Font = fontUi;
+            g.Controls.Add(chkSoundPin);
+            g.Controls.Add(Ui.Lbl("Enable sound restores the saved volume at once and pauses auto-mute\r\nfor the rest of that prayer window. The next prayer is normal.", 452, 20, 222, 56, fontSmall, Color.FromArgb(110, 110, 110)));
+            chkSoundEnabled.CheckedChanged += delegate { chkSoundPin.Enabled = chkSoundEnabled.Checked; };
+        }
+
+        void BuildTestMode(Panel scroll)
+        {
+            GroupBox g = Group(scroll, "Test mode (pretend clock)", 10, 546, 684, 104, fontSmall);
+            chkTest = new CheckBox();
+            chkTest.Text = "Test mode - pretend it is this date and time";
+            chkTest.Location = new Point(14, 22);
+            chkTest.Size = new Size(330, 22);
+            chkTest.Font = fontUi;
+            g.Controls.Add(chkTest);
+
+            dtTest = new DateTimePicker();
+            dtTest.Location = new Point(14, 50);
+            dtTest.Size = new Size(190, 24);
+            dtTest.Font = fontUi;
+            dtTest.Format = DateTimePickerFormat.Custom;
+            dtTest.CustomFormat = "yyyy-MM-dd HH:mm:ss";
+            g.Controls.Add(dtTest);
+
+            btnTestNext = Ui.Btn("1 min before next silence", 214, 48, 178, 28);
+            g.Controls.Add(btnTestNext);
+            btnStopTest = Ui.Btn("Stop test mode", 402, 48, 124, 28);
+            g.Controls.Add(btnStopTest);
+            g.Controls.Add(Ui.Lbl("Only the clock is pretend - the PC's real volume is still muted and restored. Turn test mode off when finished.", 14, 79, 660, 18, fontSmall, Color.FromArgb(110, 110, 110)));
+
+            chkTest.CheckedChanged += delegate { UpdateTestControls(); };
+            btnStopTest.Click += delegate { chkTest.Checked = false; };
+            btnTestNext.Click += delegate
+            {
+                SettingsDoc d = BuildDoc();
+                DateTime from = dtTest.Value;
+                PrayerSlot best = null;
+                for (int off = -1; off <= 3; off++)
+                {
+                    DayPlan plan = SilenceEngine.PlanFor(d, from.Date.AddDays(off));
+                    foreach (PrayerSlot s in plan.Slots)
+                    {
+                        if (!s.Enabled) continue;
+                        DateTime jump = s.WindowStart.AddMinutes(-1);
+                        if (jump <= from) continue;
+                        if (best == null || jump < best.WindowStart.AddMinutes(-1)) best = s;
+                    }
+                }
+                if (best == null)
+                {
+                    lblError.Text = "No enabled prayer found to test.";
+                    return;
+                }
+                lblError.Text = "";
+                dtTest.Value = best.WindowStart.AddMinutes(-1);
+                chkTest.Checked = true;
+            };
+            dtTest.ValueChanged += delegate { if (chkTest.Checked) UpdateTestControls(); };
+        }
+
+        void BuildSync(Panel scroll)
+        {
+            GroupBox g = Group(scroll, "Sync and PIN", 10, 656, 684, 96, fontSmall);
+            lblSync = Ui.Lbl("", 14, 26, 440, 52, fontUi, Color.FromArgb(30, 30, 30));
+            g.Controls.Add(lblSync);
+            btnSync = Ui.Btn("Sync setup...", 470, 24, 196, 30);
+            g.Controls.Add(btnSync);
+            btnPin = Ui.Btn("Change PIN...", 470, 58, 196, 26);
+            g.Controls.Add(btnPin);
+            btnSync.Click += BtnSync_Click;
+            btnPin.Click += delegate
+            {
+                if (PinSetDialog.Change(this, cfg)) lblError.Text = "";
+            };
+        }
+
+        void UpdateTestControls()
+        {
+            bool on = chkTest.Checked;
+            dtTest.Enabled = on;
+            btnTestNext.Enabled = on;
+            btnStopTest.Enabled = on;
+        }
+
+        void UpdateSyncLabel()
+        {
+            if (cfg.IsSync)
+            {
+                string peer = cfg.DeviceName.Length > 0 ? cfg.DeviceName : Environment.MachineName;
+                lblSync.Text = "Sync is ON\r\nServer: " + cfg.Server + "\r\nThis PC: " + peer + "   (settings version " + cfg.AppliedVer + ")";
+            }
+            else
+            {
+                lblSync.Text = "Single PC - no sync, fully offline\r\nThis PC: " + (cfg.DeviceName.Length > 0 ? cfg.DeviceName : Environment.MachineName);
+            }
+        }
+
+        void BtnSync_Click(object sender, EventArgs e)
+        {
+            string localJson = BuildDoc().ToJson();
+            using (SyncSetupDialog d = new SyncSetupDialog(cfg, localJson))
+            {
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                if (!d.SyncMode)
+                {
+                    cfg.Mode = "single"; cfg.Server = ""; cfg.Pass = "";
+                    cfg.AppliedVer = 0; cfg.Pending = false; cfg.PendingLabel = ""; cfg.PushedVer = 0;
+                    Store.SaveConfig(cfg);
+                    SyncChangedToSingle = true;
+                    SyncAdoptedDocJson = "";
+                    lblError.Text = "";
+                }
+                else
+                {
+                    cfg.Mode = "sync"; cfg.Server = d.Server; cfg.Pass = d.Pass; cfg.DeviceName = d.DeviceName;
+                    cfg.AppliedVer = d.AppliedVer; cfg.Pending = false; cfg.PendingLabel = ""; cfg.PushedVer = 0;
+                    Store.SaveConfig(cfg);
+                    SyncAppliedVer = d.AppliedVer;
+                    SyncAdoptedDocJson = d.AdoptedDocJson;
+                    if (d.AdoptedDocJson.Length > 0)
+                    {
+                        loading = true;
+                        doc = SettingsDoc.Parse(d.AdoptedDocJson);
+                        Store.SaveSettings(doc);
+                        LoadDoc(doc);
+                        loading = false;
+                        UpdatePreview();
+                    }
+                }
+                UpdateSyncLabel();
+            }
+        }
+
+        // ---------- load / save ----------
+
+        void ApplyMethodAngles()
+        {
+            if (cmbMethod.SelectedIndex < 0) return;
+            PrayerMethodOption o = PrayerMethods.All[cmbMethod.SelectedIndex];
+            bool custom = o.Key == PrayerMethods.Custom;
+            numFajrAngle.Enabled = custom;
+            numIshaAngle.Enabled = custom;
+            if (!custom)
+            {
+                suppressPreview = true;
+                numFajrAngle.Value = Math.Max(0, Math.Min(30, (decimal)o.FajrAngle));
+                numIshaAngle.Value = Math.Max(0, Math.Min(30, (decimal)o.IshaAngle));
+                suppressPreview = false;
+            }
+        }
+
+        void LoadDoc(SettingsDoc d)
+        {
+            bool wasLoading = loading;
+            loading = true;
+            try
+            {
+                int cityIdx = -1;
+                for (int i = 0; i < Locations.All.Length; i++)
+                    if (Locations.All[i].Name == d.City) { cityIdx = i; break; }
+                cmbCity.SelectedIndex = cityIdx >= 0 ? cityIdx : 0;
+
+                int methodIdx = 0;
+                for (int i = 0; i < PrayerMethods.All.Length; i++)
+                    if (PrayerMethods.All[i].Key == d.MethodKey) { methodIdx = i; break; }
+                cmbMethod.SelectedIndex = methodIdx;
+                ApplyMethodAngles();
+                if (d.MethodKey == PrayerMethods.Custom)
+                {
+                    numFajrAngle.Value = Math.Max(0, Math.Min(30, (decimal)d.FajrAngle));
+                    numIshaAngle.Value = Math.Max(0, Math.Min(30, (decimal)d.IshaAngle));
+                }
+                cmbAsr.SelectedIndex = d.Hanafi ? 0 : 1;
+                txtJumuah.Text = d.JumuahTime ?? "";
+
+                for (int i = 0; i < 5; i++)
+                {
+                    PrayerConfig p = d.Prayers[i];
+                    chkOn[i].Checked = p.Enabled;
+                    numOffset[i].Value = Math.Max(0, Math.Min(120, p.Offset));
+                    int stepIdx = Array.IndexOf(SettingsDoc.StepChoices, p.Step);
+                    cmbStep[i].SelectedIndex = stepIdx >= 0 ? stepIdx : 2;
+                    numPlus[i].Value = Math.Max(-60, Math.Min(60, p.PlusMinus));
+                    txtFixed[i].Text = p.FixedTime ?? "";
+                    numBefore[i].Value = Math.Max(0, Math.Min(120, p.SilenceBefore));
+                    numAfter[i].Value = Math.Max(0, Math.Min(180, p.SilenceAfter));
+                }
+            }
+            finally { loading = wasLoading; }
+        }
+
+        SettingsDoc BuildDoc()
+        {
+            SettingsDoc d = SettingsDoc.Default();
+            string cityName = cmbCity.SelectedItem as string;
+            Locations.City c = Locations.Find(cityName ?? "");
+            if (c == null) c = Locations.Dhaka;
+            d.City = c.Name; d.Lat = c.Lat; d.Lon = c.Lon;
+
+            int mi = cmbMethod.SelectedIndex < 0 ? 0 : cmbMethod.SelectedIndex;
+            PrayerMethodOption opt = PrayerMethods.All[mi];
+            d.MethodKey = opt.Key;
+            if (opt.Key == PrayerMethods.Custom)
+            {
+                d.FajrAngle = (double)numFajrAngle.Value;
+                d.IshaAngle = (double)numIshaAngle.Value;
+            }
+            else
+            {
+                d.FajrAngle = opt.FajrAngle;
+                d.IshaAngle = opt.IshaAngle;
+            }
+            d.Hanafi = cmbAsr.SelectedIndex == 0;
+            d.JumuahTime = txtJumuah.Text.Trim();
+
+            for (int i = 0; i < 5; i++)
+            {
+                PrayerConfig p = d.Prayers[i];
+                p.Enabled = chkOn[i].Checked;
+                p.Offset = (int)numOffset[i].Value;
+                int si = cmbStep[i].SelectedIndex < 0 ? 2 : cmbStep[i].SelectedIndex;
+                p.Step = SettingsDoc.StepChoices[si];
+                p.PlusMinus = (int)numPlus[i].Value;
+                p.FixedTime = txtFixed[i].Text.Trim();
+                p.SilenceBefore = (int)numBefore[i].Value;
+                p.SilenceAfter = (int)numAfter[i].Value;
+            }
+            d.Normalize();
+            return d;
+        }
+
+        void UpdatePreview()
+        {
+            if (suppressPreview) return;
+            try
+            {
+                SettingsDoc d = BuildDoc();
+                DateTime day = chkTest.Checked ? dtTest.Value.Date : DateTime.Today;
+                DayPlan plan = SilenceEngine.PlanFor(d, day);
+                string[] s = new string[5];
+                for (int i = 0; i < 5; i++)
+                {
+                    PrayerSlot sl = plan.Slots[i];
+                    s[i] = sl.Name + " " + SettingsDoc.FormatTime12(sl.Waqto) + " -> " + SettingsDoc.FormatTime12(sl.Jamaat) + (sl.Enabled ? "" : " (off)");
+                }
+                string jm = "";
+                if (plan.IsFriday && d.JumuahTime.Length > 0)
+                    jm = "   Jumu'ah " + SettingsDoc.FormatTime12(d.JumuahTime);
+                string dateLabel = day.ToString("ddd dd MMM", System.Globalization.CultureInfo.InvariantCulture);
+                lblPreview.Text = dateLabel + "   " + s[0] + " | " + s[1] + " | " + s[2] + "\r\n" +
+                                  "                  " + s[3] + " | " + s[4] + jm +
+                                  "\r\nSunrise " + SettingsDoc.FormatTime12(plan.Times.Sunrise) + "     (times: waqto -> jamaat)";
+            }
+            catch (Exception ex)
+            {
+                lblPreview.Text = "Preview not available: " + ex.Message;
+            }
+        }
+
+        void BtnSave_Click(object sender, EventArgs e)
+        {
+            lblError.Text = "";
+            for (int i = 0; i < 5; i++)
+            {
+                string t = txtFixed[i].Text.Trim();
+                int dummy;
+                if (t.Length > 0 && !SettingsDoc.TryParseTime(t, out dummy))
+                {
+                    lblError.Text = SettingsDoc.PrayerNames[i] + " fixed time '" + t + "' is not a 24-hour HH:mm time.";
+                    return;
+                }
+            }
+            string j = txtJumuah.Text.Trim();
+            int dummy2;
+            if (j.Length > 0 && !SettingsDoc.TryParseTime(j, out dummy2))
+            {
+                lblError.Text = "Jumu'ah time '" + j + "' is not a 24-hour HH:mm time.";
+                return;
+            }
+            if (chkTest.Checked && dtTest.Value.Year < 2020)
+            {
+                lblError.Text = "Pick a test date in 2020 or later.";
+                return;
+            }
+            SettingsDoc d = BuildDoc();
+            cfg.SoundButtonEnabled = chkSoundEnabled.Checked;
+            cfg.SoundButtonPin = chkSoundPin.Checked && chkSoundEnabled.Checked;
+            Store.SaveConfig(cfg);
+            ResultDoc = d;
+            DialogResult = DialogResult.OK;
+        }
+    }
+}

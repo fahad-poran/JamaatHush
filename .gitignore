@@ -1,0 +1,20 @@
+# build output
+dist/
+bin/
+obj/
+*.exe
+*.pdb
+*.user
+*.suo
+.vs/
+
+# server dependencies and local Cloudflare state
+node_modules/
+.wrangler/
+.dev.vars
+.env
+
+# local logs / runtime data, just in case
+*.log
+volume.json
+state.json

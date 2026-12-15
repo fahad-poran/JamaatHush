@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JamaatHush settings</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpath d='M10 24h8l10-10v36L18 40h-8z' fill='%23fff'/%3E%3Cpath d='M36 22c6 5 6 15 0 20M42 15c11 9 11 25 0 34' stroke='%23fff' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f2f4f8; --card: #ffffff; --line: #dde3ec; --text: #1c2433; --muted: #667085;
+    --accent: #2563eb; --accent-dark: #1d4ed8; --green: #1f9d55; --amber: #d98a00; --red: #d64545;
+    --soft: #eef2fa;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 22px 16px 60px; }
+  header.top { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .logo { width: 40px; height: 40px; border-radius: 11px; background: var(--accent); display: grid; place-items: center; flex: none; }
+  header.top h1 { font-size: 21px; margin: 0; letter-spacing: -0.2px; }
+  header.top p { margin: 0; color: var(--muted); font-size: 13px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 16px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04); }
+  .card h2 { font-size: 15px; margin: 0 0 12px; letter-spacing: 0.1px; }
+  .card h2 small { font-weight: 400; color: var(--muted); font-size: 12.5px; margin-left: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 14px; }
+  label.f { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: #475467; font-weight: 600; }
+  input[type=text], input[type=password], input[type=number], select {
+    width: 100%; height: 36px; border: 1px solid #cfd7e3; border-radius: 9px; padding: 0 10px; font: inherit; color: var(--text); background: #fff;
+  }
+  input:focus, select:focus { outline: 2px solid #a9c4ff; outline-offset: 0; border-color: var(--accent); }
+  input:disabled, select:disabled { background: #f4f6fa; color: #98a2b3; }
+  input[type=number] { text-align: center; padding: 0 4px; }
+  .hint { color: var(--muted); font-size: 12.5px; margin: 8px 0 0; }
+  .scroll-x { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+  table.prayers { border-collapse: collapse; width: 100%; min-width: 640px; }
+  table.prayers th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.3px; color: var(--muted); text-align: left; padding: 4px 5px 8px; font-weight: 700; white-space: nowrap; }
+  table.prayers td { padding: 4px 5px; vertical-align: middle; }
+  table.prayers td.pname { font-weight: 600; width: 78px; white-space: nowrap; }
+  table.prayers input[type=number] { width: 62px; }
+  table.prayers input.tfixed { width: 70px; text-align: center; }
+  table.prayers select { width: 76px; padding: 0 4px; }
+  table.prayers input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+  button { height: 38px; border-radius: 10px; border: 1px solid transparent; font: inherit; font-weight: 600; padding: 0 18px; cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-dark); }
+  button.primary:disabled { opacity: 0.6; cursor: default; }
+  button.ghost { background: #fff; border-color: #cfd7e3; color: var(--text); }
+  button.ghost:hover { background: var(--soft); }
+  button.link { background: none; border: none; color: var(--muted); text-decoration: underline; padding: 0 6px; height: auto; font-weight: 500; }
+  .status { font-size: 13.5px; font-weight: 600; min-height: 20px; margin-top: 10px; }
+  .status.ok { color: var(--green); } .status.wait { color: var(--amber); } .status.err { color: var(--red); } .status.info { color: var(--muted); font-weight: 500; }
+  .dirty { color: var(--amber); font-size: 12.5px; font-weight: 600; margin-left: auto; }
+  .devices { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+  .device { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; background: #fbfcfe; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; margin-top: 5px; flex: none; background: #98a2b3; }
+  .dot.green { background: var(--green); } .dot.amber { background: var(--amber); } .dot.red { background: var(--red); }
+  .dev-name { font-weight: 600; font-size: 14px; word-break: break-word; }
+  .dev-state { color: var(--muted); font-size: 12.5px; margin-top: 1px; }
+  .dev-empty { color: var(--muted); font-size: 13px; }
+  .banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #fff7e6; border: 1px solid #f2d49b; color: #7a5200; border-radius: 11px; padding: 10px 12px; margin-bottom: 14px; font-size: 13.5px; }
+  .banner button { height: 30px; padding: 0 12px; background: #fff; border-color: #e3c27f; color: #7a5200; }
+  .verline { color: var(--muted); font-size: 12.5px; margin: -4px 0 12px; }
+  /* login */
+  .login { min-height: 82vh; display: grid; place-items: center; padding: 20px; }
+  .login .card { width: 100%; max-width: 400px; padding: 26px 24px; }
+  .login h1 { font-size: 21px; margin: 12px 0 4px; }
+  .login p { color: var(--muted); font-size: 13.5px; margin: 0 0 16px; }
+  .login button { width: 100%; margin-top: 12px; }
+  .errline { color: var(--red); font-size: 13px; margin-top: 10px; min-height: 18px; }
+  footer.note { color: var(--muted); font-size: 12.5px; text-align: center; margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<div id="loginView" class="login" hidden>
+  <div class="card">
+    <div class="logo" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 64 64"><path d="M10 24h8l10-10v36L18 40h-8z" fill="#fff"/><path d="M36 22c6 5 6 15 0 20M42 15c11 9 11 25 0 34" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/></svg>
+    </div>
+    <h1>JamaatHush settings</h1>
+    <p>Enter the passphrase you set as the <b>PASSPHRASE</b> secret when deploying the server.</p>
+    <input id="loginPass" type="password" autocomplete="current-password" placeholder="Passphrase" aria-label="Passphrase">
+    <button id="loginBtn" class="primary">Open settings</button>
+    <div id="loginErr" class="errline"></div>
+  </div>
+</div>
+
+<div id="appView" class="wrap" hidden>
+  <header class="top">
+    <div class="logo" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 64 64"><path d="M10 24h8l10-10v36L18 40h-8z" fill="#fff"/><path d="M36 22c6 5 6 15 0 20M42 15c11 9 11 25 0 34" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/></svg>
+    </div>
+    <div>
+      <h1>JamaatHush settings</h1>
+      <p>Shared Jamaat settings &mdash; every PC picks them up within a minute.</p>
+    </div>
+    <button id="forgetBtn" class="link" style="margin-left:auto">Forget passphrase</button>
+  </header>
+
+  <div id="remoteBanner" class="banner" hidden>
+    <span></span>
+    <button id="reloadBtn">Load the new settings</button>
+  </div>
+
+  <div class="card">
+    <h2>Prayer times <small>same calculation as Salat Desk</small></h2>
+    <div class="grid">
+      <label class="f">City
+        <select id="fCity"></select>
+      </label>
+      <label class="f">Asr school
+        <select id="fAsr">
+          <option value="Hanafi">Hanafi (later Asr)</option>
+          <option value="Shafi">Shafi (earlier Asr)</option>
+        </select>
+      </label>
+      <label class="f">Method
+        <select id="fMethod"></select>
+      </label>
+      <label class="f">Fajr angle (custom)
+        <input id="fFajrAngle" type="number" min="0.5" max="30" step="0.5">
+      </label>
+      <label class="f">Isha angle (custom)
+        <input id="fIshaAngle" type="number" min="0.5" max="30" step="0.5">
+      </label>
+      <label class="f">Friday Jumu'ah (Dhuhr) time
+        <input id="fJumuah" type="text" inputmode="numeric" maxlength="5" placeholder="HH:mm (empty = rule)">
+      </label>
+    </div>
+    <p class="hint">Angles are only used with the "Custom angles" method. Jumu'ah time is 24-hour HH:mm and replaces Dhuhr on Fridays.</p>
+  </div>
+
+  <div class="card">
+    <h2>Jamaat rule per prayer <small>Jamaat = ceil((Waqt + after) / round up) &times; round up, then +/&minus; min</small></h2>
+    <div class="scroll-x">
+      <table class="prayers">
+        <thead>
+          <tr>
+            <th>Prayer</th><th>On</th><th>+ after Waqt</th><th>Round up</th><th>+/&minus; min</th><th>Fixed time</th><th>Silence before</th><th>Silence after</th>
+          </tr>
+        </thead>
+        <tbody id="prayerRows"></tbody>
+      </table>
+    </div>
+    <p class="hint">Fixed time overrides the rule (24-hour HH:mm, leave empty for rounding). Silence window = "before" minutes before Jamaat until "after" minutes after Jamaat. Fajr and Isha are off by default.</p>
+    <div class="actions">
+      <button id="saveBtn" class="primary">Save settings</button>
+      <button id="reloadBtn2" class="ghost">Reload from server</button>
+      <span id="dirtyHint" class="dirty" hidden>&#9679; Unsaved changes</span>
+    </div>
+    <div id="statusLine" class="status"></div>
+  </div>
+
+  <div class="card">
+    <h2>PCs using these settings</h2>
+    <div id="verInfo" class="verline"></div>
+    <div id="devicesBox" class="devices"></div>
+    <p class="hint">Green: PC is online and has these settings. Amber: PC is online but has not received the latest settings yet. Red: PC has not checked in for 3 minutes (it may be off). A PC checks in every minute while JamaatHush is running.</p>
+  </div>
+
+  <footer class="note">The Enable sound button, test mode and the Settings PIN are set on each PC in its Settings window.</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var CITIES = [["Bagerhat",22.6516,89.7859],["Bandarban",22.1953,92.2184],["Barguna",22.0953,90.1121],["Barishal",22.701,90.3535],["Bhola",22.6859,90.6482],["Bogura",24.8465,89.3773],["Brahmanbaria",23.9571,91.1119],["Chandpur",23.2333,90.6712],["Chapainawabganj",24.5965,88.2775],["Chattogram",22.3569,91.7832],["Chuadanga",23.6402,88.8418],["Cox's Bazar",21.4272,91.9846],["Cumilla",23.4607,91.1809],["Dhaka",23.8103,90.4125],["Dinajpur",25.6217,88.6354],["Faridpur",23.607,89.8429],["Feni",23.0159,91.3976],["Gaibandha",25.3288,89.5286],["Gazipur",23.9999,90.4203],["Gopalganj",23.0051,89.8266],["Habiganj",24.3745,91.4155],["Jamalpur",24.9375,89.9372],["Jashore",23.1664,89.2081],["Jhalokathi",22.6406,90.1987],["Jhenaidah",23.5448,89.1539],["Joypurhat",25.0947,89.0227],["Khagrachhari",23.1194,91.9847],["Khulna",22.8456,89.5403],["Kishoreganj",24.4449,90.7766],["Kurigram",25.8072,89.6295],["Kushtia",23.9013,89.1206],["Lakshmipur",22.9447,90.8282],["Lalmonirhat",25.9923,89.2847],["Madaripur",23.164,90.1897],["Magura",23.4873,89.4198],["Manikganj",23.8617,90.0003],["Meherpur",23.7622,88.6318],["Moulvibazar",24.4829,91.7774],["Munshiganj",23.5422,90.5305],["Mymensingh",24.7471,90.4203],["Naogaon",24.7936,88.9316],["Narail",23.1725,89.5127],["Narayanganj",23.6238,90.5],["Narsingdi",23.9322,90.7151],["Natore",24.4206,89.0003],["Netrokona",24.8103,90.7279],["Nilphamari",25.9318,88.856],["Noakhali",22.8696,91.0994],["Pabna",24.0051,89.2359],["Panchagarh",26.3411,88.5542],["Patuakhali",22.3596,90.3299],["Pirojpur",22.5841,89.972],["Rajbari",23.7574,89.6445],["Rajshahi",24.3745,88.6042],["Rangamati",22.6533,92.1735],["Rangpur",25.7439,89.2752],["Satkhira",22.7185,89.0705],["Shariatpur",23.2423,90.4348],["Sherpur",25.0205,90.0153],["Sirajganj",24.4534,89.7007],["Sunamganj",25.0658,91.395],["Sylhet",24.8949,91.8687],["Tangail",24.2513,89.9167],["Thakurgaon",26.0337,88.4616]];
+
+  var METHODS = [
+    ['Karachi', 'University of Islamic Sciences, Karachi', 18, 18],
+    ['MuslimWorldLeague', 'Muslim World League', 18, 17],
+    ['NorthAmerica', 'Islamic Society of North America (ISNA)', 15, 15],
+    ['Egyptian', 'Egyptian General Authority of Survey', 20, 18],
+    ['Dubai', 'Dubai', 18.2, 18.2],
+    ['Kuwait', 'Kuwait', 18, 17.5],
+    ['Singapore', 'Singapore', 20, 18],
+    ['MoonsightingCommittee', 'Moonsighting Committee', 18, 18],
+    ['Custom', 'Custom angles', 18, 18]
+  ];
+  var PRAYER_KEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+  var PRAYER_NAMES = { fajr: 'Fajr', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha' };
+  var STEPS = [1, 5, 10, 15, 20, 30, 60];
+  var KEY = 'jamaathush_pass';
+
+  var pass = localStorage.getItem(KEY) || '';
+  var ver = 0, updated = 0, doc = null, devices = [], serverNow = 0;
+  var dirty = false, loadingForm = false, pending = null, pollTimer = null;
+
+  function $(id) { return document.getElementById(id); }
+  function defaultDoc() {
+    return {
+      schema: 1, city: 'Dhaka', lat: 23.8103, lon: 90.4125, method: 'Karachi',
+      fajrAngle: 18, ishaAngle: 18, asr: 'Hanafi', jumuah: '',
+      prayers: {
+        fajr: { on: false, offset: 10, step: 15, plus: 0, fixed: '', before: 5, after: 30 },
+        dhuhr: { on: true, offset: 10, step: 15, plus: 0, fixed: '', before: 5, after: 30 },
+        asr: { on: true, offset: 10, step: 15, plus: 0, fixed: '', before: 5, after: 30 },
+        maghrib: { on: true, offset: 5, step: 1, plus: 0, fixed: '', before: 5, after: 30 },
+        isha: { on: false, offset: 10, step: 15, plus: 0, fixed: '', before: 5, after: 30 }
+      }
+    };
+  }
+  function mergeDoc(raw) {
+    var d = defaultDoc();
+    if (!raw || typeof raw !== 'object') return d;
+    if (typeof raw.city === 'string' && raw.city) d.city = raw.city;
+    if (isFinite(raw.lat)) d.lat = Number(raw.lat);
+    if (isFinite(raw.lon)) d.lon = Number(raw.lon);
+    var cityRow = CITIES.filter(function (c) { return c[0] === d.city; })[0];
+    if (cityRow) { d.lat = cityRow[1]; d.lon = cityRow[2]; }
+    if (isFinite(raw.lat)) d.lat = Number(raw.lat);
+    if (isFinite(raw.lon)) d.lon = Number(raw.lon);
+    if (typeof raw.method === 'string' && METHODS.some(function (m) { return m[0] === raw.method; })) d.method = raw.method;
+    if (isFinite(raw.fajrAngle)) d.fajrAngle = Number(raw.fajrAngle);
+    if (isFinite(raw.ishaAngle)) d.ishaAngle = Number(raw.ishaAngle);
+    if (raw.asr === 'Shafi' || raw.asr === 'Hanafi') d.asr = raw.asr;
+    if (typeof raw.jumuah === 'string') { var j = normTime(raw.jumuah); d.jumuah = j === null ? '' : j; }
+    if (raw.prayers && typeof raw.prayers === 'object') {
+      PRAYER_KEYS.forEach(function (k) {
+        var src = raw.prayers[k];
+        if (!src || typeof src !== 'object') return;
+        var p = d.prayers[k];
+        if (typeof src.on === 'boolean') p.on = src.on;
+        if (isFinite(src.offset)) p.offset = clamp(Math.round(Number(src.offset)), 0, 120);
+        if (isFinite(src.step)) {
+          var best = 1;
+          STEPS.forEach(function (s) { if (s <= Number(src.step)) best = s; });
+          p.step = best;
+        }
+        if (isFinite(src.plus)) p.plus = clamp(Math.round(Number(src.plus)), -60, 60);
+        if (typeof src.fixed === 'string') { var f = normTime(src.fixed); p.fixed = f === null ? '' : f; }
+        if (isFinite(src.before)) p.before = clamp(Math.round(Number(src.before)), 0, 120);
+        if (isFinite(src.after)) p.after = clamp(Math.round(Number(src.after)), 0, 180);
+      });
+    }
+    return d;
+  }
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function num(v, def) { var n = parseFloat(v); return isFinite(n) ? n : def; }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function normTime(s) {
+    s = String(s || '').trim();
+    if (!s) return '';
+    var m = s.match(/^(\d{1,2}):(\d{1,2})$/);
+    if (!m) return null;
+    var h = parseInt(m[1], 10), mi = parseInt(m[2], 10);
+    if (h < 0 || h > 23 || mi < 0 || mi > 59) return null;
+    return pad2(h) + ':' + pad2(mi);
+  }
+  function format12(hhmm) {
+    var m = String(hhmm || '').match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return hhmm;
+    var h = parseInt(m[1], 10), mi = m[2];
+    var ampm = h < 12 ? ' AM' : ' PM';
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    return h12 + ':' + mi + ampm;
+  }
+  function fmtAge(sec) {
+    if (sec < 60) return sec + ' s';
+    if (sec < 3600) return Math.round(sec / 60) + ' min';
+    if (sec < 86400) return Math.round(sec / 3600) + ' h';
+    return Math.round(sec / 86400) + ' d';
+  }
+  function fmtWhen(ms) {
+    if (!ms) return '';
+    try { return new Date(ms).toLocaleString(); } catch (e) { return ''; }
+  }
+
+  function api(path, opts) {
+    opts = opts || {};
+    var headers = { 'Authorization': 'Bearer ' + pass };
+    if (opts.body) headers['Content-Type'] = 'application/json';
+    opts.headers = headers;
+    opts.cache = 'no-store';
+    return fetch(path, opts);
+  }
+
+  // ---------- form building ----------
+
+  function buildStatic() {
+    var city = $('fCity');
+    CITIES.forEach(function (c) {
+      var o = document.createElement('option'); o.value = c[0]; o.textContent = c[0]; city.appendChild(o);
+    });
+    var method = $('fMethod');
+    METHODS.forEach(function (m) {
+      var o = document.createElement('option'); o.value = m[0];
+      o.textContent = m[1] + ' (' + m[2] + '/' + m[3] + ')';
+      method.appendChild(o);
+    });
+    var tbody = $('prayerRows');
+    PRAYER_KEYS.forEach(function (k) {
+      var tr = document.createElement('tr');
+
+      var td0 = document.createElement('td'); td0.className = 'pname'; td0.textContent = PRAYER_NAMES[k]; tr.appendChild(td0);
+
+      var td1 = document.createElement('td');
+      var chk = document.createElement('input'); chk.type = 'checkbox'; chk.id = 'on-' + k; chk.setAttribute('aria-label', PRAYER_NAMES[k] + ' on');
+      td1.appendChild(chk); tr.appendChild(td1);
+
+      tr.appendChild(numCell('offset-' + k, 0, 120, PRAYER_NAMES[k] + ' minutes after waqt'));
+
+      var tdStep = document.createElement('td');
+      var sel = document.createElement('select'); sel.id = 'step-' + k; sel.setAttribute('aria-label', PRAYER_NAMES[k] + ' round up');
+      STEPS.forEach(function (s) {
+        var o = document.createElement('option'); o.value = s; o.textContent = s + ' min'; sel.appendChild(o);
+      });
+      tdStep.appendChild(sel); tr.appendChild(tdStep);
+
+      tr.appendChild(numCell('plus-' + k, -60, 60, PRAYER_NAMES[k] + ' plus minus minutes'));
+
+      var tdFixed = document.createElement('td');
+      var fx = document.createElement('input'); fx.type = 'text'; fx.className = 'tfixed'; fx.id = 'fixed-' + k; fx.maxLength = 5;
+      fx.placeholder = 'HH:mm'; fx.setAttribute('aria-label', PRAYER_NAMES[k] + ' fixed time');
+      tdFixed.appendChild(fx); tr.appendChild(tdFixed);
+
+      tr.appendChild(numCell('before-' + k, 0, 120, PRAYER_NAMES[k] + ' silence before'));
+      tr.appendChild(numCell('after-' + k, 0, 180, PRAYER_NAMES[k] + ' silence after'));
+
+      tbody.appendChild(tr);
+    });
+  }
+  function numCell(id, lo, hi, label) {
+    var td = document.createElement('td');
+    var inp = document.createElement('input'); inp.type = 'number'; inp.id = id; inp.min = lo; inp.max = hi; inp.step = 1;
+    inp.setAttribute('aria-label', label);
+    td.appendChild(inp);
+    return td;
+  }
+
+  function setForm(d) {
+    loadingForm = true;
+    try {
+      $('fCity').value = d.city;
+      if ($('fCity').value !== d.city) $('fCity').value = 'Dhaka';
+      $('fMethod').value = d.method;
+      $('fAsr').value = d.asr;
+      $('fFajrAngle').value = d.fajrAngle;
+      $('fIshaAngle').value = d.ishaAngle;
+      $('fJumuah').value = d.jumuah || '';
+      PRAYER_KEYS.forEach(function (k) {
+        var p = d.prayers[k];
+        $('on-' + k).checked = !!p.on;
+        $('offset-' + k).value = p.offset;
+        $('step-' + k).value = String(p.step);
+        $('plus-' + k).value = p.plus;
+        $('fixed-' + k).value = p.fixed || '';
+        $('before-' + k).value = p.before;
+        $('after-' + k).value = p.after;
+      });
+      updateAngles();
+    } finally { loadingForm = false; }
+  }
+
+  function updateAngles() {
+    var key = $('fMethod').value;
+    var custom = key === 'Custom';
+    $('fFajrAngle').disabled = !custom;
+    $('fIshaAngle').disabled = !custom;
+    if (!custom && !loadingForm) {
+      var m = METHODS.filter(function (x) { return x[0] === key; })[0];
+      if (m) { $('fFajrAngle').value = m[2]; $('fIshaAngle').value = m[3]; }
+    }
+  }
+
+  function buildDoc() {
+    var cityName = $('fCity').value;
+    var cityRow = CITIES.filter(function (c) { return c[0] === cityName; })[0] || CITIES.filter(function (c) { return c[0] === 'Dhaka'; })[0];
+    var mKey = $('fMethod').value;
+    var method = METHODS.filter(function (m) { return m[0] === mKey; })[0] || METHODS[0];
+    var custom = mKey === 'Custom';
+    var fajrAngle = clamp(custom ? num($('fFajrAngle').value, 18) : method[2], 0.1, 30);
+    var ishaAngle = clamp(custom ? num($('fIshaAngle').value, 18) : method[3], 0.1, 30);
+    var jumuah = normTime($('fJumuah').value);
+    if (jumuah === null) throw new Error("Jumu'ah time '" + $('fJumuah').value.trim() + "' is not a 24-hour HH:mm time.");
+    var out = {
+      schema: 1, city: cityRow[0], lat: cityRow[1], lon: cityRow[2], method: mKey,
+      fajrAngle: fajrAngle, ishaAngle: ishaAngle, asr: $('fAsr').value === 'Shafi' ? 'Shafi' : 'Hanafi',
+      jumuah: jumuah, prayers: {}
+    };
+    for (var i = 0; i < PRAYER_KEYS.length; i++) {
+      var k = PRAYER_KEYS[i];
+      var fixed = normTime($('fixed-' + k).value);
+      if (fixed === null) throw new Error(PRAYER_NAMES[k] + " fixed time '" + $('fixed-' + k).value.trim() + "' is not a 24-hour HH:mm time.");
+      var step = parseInt($('step-' + k).value, 10);
+      if (STEPS.indexOf(step) < 0) step = 15;
+      out.prayers[k] = {
+        on: $('on-' + k).checked,
+        offset: clamp(Math.round(num($('offset-' + k).value, 10)), 0, 120),
+        step: step,
+        plus: clamp(Math.round(num($('plus-' + k).value, 0)), -60, 60),
+        fixed: fixed,
+        before: clamp(Math.round(num($('before-' + k).value, 5)), 0, 120),
+        after: clamp(Math.round(num($('after-' + k).value, 30)), 0, 180)
+      };
+    }
+    return out;
+  }
+
+  function diffLabel(oldDoc, newDoc) {
+    if (oldDoc) {
+      for (var i = 0; i < PRAYER_KEYS.length; i++) {
+        var k = PRAYER_KEYS[i];
+        var a = oldDoc.prayers[k], b = newDoc.prayers[k];
+        if (a.fixed !== b.fixed) {
+          if (b.fixed) return format12(b.fixed) + ' ' + PRAYER_NAMES[k];
+          return PRAYER_NAMES[k] + ' time rule';
+        }
+      }
+      for (var j = 0; j < PRAYER_KEYS.length; j++) {
+        var k2 = PRAYER_KEYS[j];
+        if (JSON.stringify(oldDoc.prayers[k2]) !== JSON.stringify(newDoc.prayers[k2])) return PRAYER_NAMES[k2] + ' rule';
+      }
+      if (oldDoc.city !== newDoc.city) return 'City: ' + newDoc.city;
+      if (oldDoc.method !== newDoc.method || oldDoc.asr !== newDoc.asr) return 'Calculation updated';
+    }
+    return 'Settings updated';
+  }
+
+  // ---------- status / rendering ----------
+
+  function setStatus(text, kind) {
+    var el = $('statusLine');
+    el.textContent = text || '';
+    el.className = 'status ' + (kind || '');
+  }
+  function updateDirtyHint() { $('dirtyHint').hidden = !dirty; }
+
+  function latestDevice() {
+    var best = null;
+    devices.forEach(function (d) { if (!best || d.lastSeen > best.lastSeen) best = d; });
+    return best;
+  }
+
+  function renderDevices() {
+    var box = $('devicesBox');
+    box.innerHTML = '';
+    if (!devices.length) {
+      var e = document.createElement('div'); e.className = 'dev-empty';
+      e.textContent = 'No PC has checked in yet. On each PC choose "Sync with another PC" and enter this server address and passphrase.';
+      box.appendChild(e);
+    } else {
+      devices.forEach(function (d) {
+        var age = Math.max(0, Math.round(((serverNow || Date.now()) - d.lastSeen) / 1000));
+        var online = age <= 180;
+        var cls, state;
+        if (!online) { cls = 'dot red'; state = 'offline \u00B7 last seen ' + fmtAge(age) + ' ago'; }
+        else if (d.appliedVer >= ver) { cls = 'dot green'; state = 'up to date \u2713 \u00B7 seen ' + fmtAge(age) + ' ago'; }
+        else { cls = 'dot amber'; state = 'waiting for version ' + ver + ' \u00B7 seen ' + fmtAge(age) + ' ago'; }
+        var div = document.createElement('div'); div.className = 'device';
+        var dot = document.createElement('span'); dot.className = cls;
+        var txt = document.createElement('div');
+        var nm = document.createElement('div'); nm.className = 'dev-name'; nm.textContent = d.name || d.id;
+        var st = document.createElement('div'); st.className = 'dev-state'; st.textContent = state;
+        txt.appendChild(nm); txt.appendChild(st);
+        div.appendChild(dot); div.appendChild(txt);
+        box.appendChild(div);
+      });
+    }
+    if (ver > 0) $('verInfo').textContent = 'Settings version ' + ver + ' \u00B7 saved ' + fmtWhen(updated);
+    else $('verInfo').textContent = 'No settings saved on the server yet \u2014 the first PC that connects uploads its settings.';
+  }
+
+  function updateSaveStatus() {
+    if (!pending) return;
+    var label = pending.label ? ' (' + pending.label + ')' : '';
+    var fresh = null;
+    devices.forEach(function (d) {
+      var age = (serverNow || Date.now()) - d.lastSeen;
+      if (age <= 180000 && d.appliedVer >= pending.ver) fresh = d;
+    });
+    if (fresh) {
+      setStatus('Saved \u2713 \u00B7 ' + (fresh.name || 'The other PC') + ' received \u2713' + label, 'ok');
+      pending = null;
+      return;
+    }
+    var peer = latestDevice();
+    var name = peer && peer.name ? peer.name : 'the other PC';
+    setStatus('Saved \u2713 \u00B7 waiting for ' + name + ' \u23F3' + label, 'wait');
+  }
+
+  function applyLoaded(j) {
+    ver = Number(j.ver) || 0;
+    updated = Number(j.updated) || 0;
+    doc = mergeDoc(j.doc);
+    setForm(doc);
+    dirty = false;
+    updateDirtyHint();
+    renderDevices();
+  }
+
+  // ---------- server calls ----------
+
+  async function save() {
+    var d;
+    try { d = buildDoc(); } catch (e) { setStatus(e.message, 'err'); return; }
+    $('saveBtn').disabled = true;
+    setStatus('Saving...', 'info');
+    try {
+      var res = await api('/api/settings', { method: 'PUT', body: JSON.stringify({ doc: d, baseVer: ver }) });
+      if (!res.ok) {
+        var err = {};
+        try { err = await res.json(); } catch (e2) {}
+        throw new Error(res.status === 401 ? 'Wrong passphrase' : (err.error || ('server error ' + res.status)));
+      }
+      var j = await res.json();
+      var label = diffLabel(doc, d);
+      pending = { ver: Number(j.ver) || 0, label: label };
+      ver = pending.ver;
+      updated = Number(j.updated) || Date.now();
+      doc = d;
+      dirty = false;
+      updateDirtyHint();
+      renderDevices();
+      updateSaveStatus();
+    } catch (e) {
+      setStatus('Not saved: ' + (e && e.message ? e.message : 'cannot reach the server'), 'err');
+    } finally {
+      $('saveBtn').disabled = false;
+    }
+  }
+
+  async function reloadFromServer() {
+    try {
+      var res = await api('/api/settings');
+      if (res.status === 401) { forget('Passphrase is no longer accepted. Enter it again.'); return; }
+      if (!res.ok) throw new Error('server error ' + res.status);
+      var j = await res.json();
+      applyLoaded(j);
+      pending = null;
+      $('remoteBanner').hidden = true;
+      setStatus('Loaded the latest settings \u2713', 'ok');
+      poll();
+    } catch (e) {
+      setStatus('Cannot reach the server: ' + (e && e.message ? e.message : 'offline'), 'err');
+    }
+  }
+
+  var polling = false;
+  async function poll() {
+    if (!pass || document.hidden || polling || !doc) return;
+    polling = true;
+    try {
+      var res = await api('/api/status');
+      if (res.status === 401) { forget('Passphrase is no longer accepted. Enter it again.'); return; }
+      if (!res.ok) return;
+      var j = await res.json();
+      devices = Array.isArray(j.devices) ? j.devices : [];
+      serverNow = Number(j.now) || Date.now();
+      renderDevices();
+      if (pending) updateSaveStatus();
+      if (Number(j.ver) !== ver) {
+        if (dirty) {
+          var b = $('remoteBanner');
+          b.querySelector('span').textContent = 'Settings were changed on another PC (version ' + j.ver + ').';
+          b.hidden = false;
+        } else {
+          await reloadFromServerQuiet();
+        }
+      } else {
+        $('remoteBanner').hidden = true;
+      }
+    } catch (e) {
+      // offline for now: try again on the next tick
+    } finally { polling = false; }
+  }
+  async function reloadFromServerQuiet() {
+    try {
+      var res = await api('/api/settings');
+      if (!res.ok) return;
+      var j = await res.json();
+      applyLoaded(j);
+      pending = null;
+      $('remoteBanner').hidden = true;
+      setStatus('Updated from another PC \u2713', 'ok');
+    } catch (e) {}
+  }
+
+  async function startApp() {
+    $('loginErr').textContent = '';
+    if (!pass) { showLogin(); return; }
+    try {
+      var res = await api('/api/settings');
+      if (res.status === 401) {
+        localStorage.removeItem(KEY); pass = '';
+        showLogin(); $('loginErr').textContent = 'Wrong passphrase - check capitals and spaces.';
+        return;
+      }
+      if (!res.ok) throw new Error('server error ' + res.status);
+      var j = await res.json();
+      applyLoaded(j);
+      pending = null;
+      $('loginView').hidden = true;
+      $('appView').hidden = false;
+      setStatus('', '');
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(poll, 5000);
+      poll();
+    } catch (e) {
+      showLogin();
+      $('loginErr').textContent = 'Cannot reach the server: ' + (e && e.message ? e.message : 'network error');
+    }
+  }
+
+  function showLogin() {
+    $('appView').hidden = true;
+    $('loginView').hidden = false;
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    $('loginPass').value = '';
+    $('loginPass').focus();
+  }
+
+  function forget(message) {
+    localStorage.removeItem(KEY);
+    pass = '';
+    showLogin();
+    if (message) $('loginErr').textContent = message;
+  }
+
+  function init() {
+    buildStatic();
+    $('fMethod').addEventListener('change', function () { updateAngles(); markDirty(); });
+    var formRoot = $('appView');
+    formRoot.addEventListener('input', function (ev) {
+      if (loadingForm) return;
+      if (ev.target && ev.target.closest && ev.target.closest('.card')) markDirty();
+    });
+    formRoot.addEventListener('change', function (ev) {
+      if (loadingForm) return;
+      if (ev.target && (ev.target.tagName === 'SELECT' || ev.target.type === 'checkbox')) markDirty();
+    });
+    $('saveBtn').addEventListener('click', save);
+    $('reloadBtn2').addEventListener('click', function () {
+      if (dirty && !confirm('Discard your unsaved changes and reload from the server?')) return;
+      reloadFromServer();
+    });
+    $('reloadBtn').addEventListener('click', function () {
+      if (dirty && !confirm('Discard your unsaved changes and load the new settings?')) return;
+      reloadFromServer();
+    });
+    $('forgetBtn').addEventListener('click', function () { forget(''); });
+    $('loginBtn').addEventListener('click', function () {
+      pass = $('loginPass').value.trim();
+      if (!pass) { $('loginErr').textContent = 'Enter the passphrase.'; return; }
+      startApp().then(function () {
+        if (pass && !$('appView').hidden) localStorage.setItem(KEY, pass);
+      });
+    });
+    $('loginPass').addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') $('loginBtn').click();
+    });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
+
+    $('dirtyHint').hidden = true;
+    if (pass) startApp(); else showLogin();
+  }
+
+  function markDirty() {
+    if (loadingForm) return;
+    dirty = true;
+    updateDirtyHint();
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+</body>
+</html>
