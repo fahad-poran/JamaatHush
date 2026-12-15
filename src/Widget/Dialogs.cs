@@ -182,7 +182,7 @@ namespace JamaatHush.Widget
             syncPanel.Size = new Size(424, 208);
             gbMode.Controls.Add(syncPanel);
 
-            syncPanel.Controls.Add(Ui.Lbl("Server address (from your Cloudflare Worker, e.g. https://jamaathush.you.workers.dev)", 0, 0, 420, 18, Ui.MakeFont(8.5f, FontStyle.Regular), null));
+            syncPanel.Controls.Add(Ui.Lbl("Server address (from your Cloudflare Worker)", 0, 0, 420, 18, Ui.MakeFont(8.5f, FontStyle.Regular), null));
             txtServer = Ui.Txt(0, 20, 420, "");
             syncPanel.Controls.Add(txtServer);
             syncPanel.Controls.Add(Ui.Lbl("Passphrase (the same on both PCs)", 0, 50, 200, 18, Ui.MakeFont(8.5f, FontStyle.Regular), null));

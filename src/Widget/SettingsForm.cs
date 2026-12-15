@@ -222,14 +222,15 @@ namespace JamaatHush.Widget
         {
             GroupBox g = Group(scroll, "Jamaat rule per prayer  -  Jamaat = ceil((Waqt + after) / round up) x round up, then +/- min", 10, 212, 684, 232, fontSmall);
             string[] heads = { "Prayer", "On", "+ after Waqt", "Round up", "+/- min", "Fixed time", "Silence before", "Silence after" };
-            int[] xs = { 12, 76, 110, 190, 274, 352, 442, 538 };
+            int[] xs = { 12, 72, 104, 186, 264, 336, 424, 520 };
+            int[] hw = { 58, 26, 80, 74, 68, 80, 88, 84 };
             for (int c = 0; c < heads.Length; c++)
-                g.Controls.Add(Ui.Lbl(heads[c], xs[c], 24, c == 0 ? 60 : 84, 18, fontHead, Color.FromArgb(80, 80, 80)));
+                g.Controls.Add(Ui.Lbl(heads[c], xs[c], 24, hw[c], 18, fontHead, Color.FromArgb(80, 80, 80)));
 
             for (int i = 0; i < 5; i++)
             {
                 int y = 46 + i * 30;
-                g.Controls.Add(Ui.Lbl(SettingsDoc.PrayerNames[i], 12, y + 4, 60, 20, fontUi, Color.FromArgb(20, 20, 20)));
+                g.Controls.Add(Ui.Lbl(SettingsDoc.PrayerNames[i], 12, y + 4, 58, 20, fontUi, Color.FromArgb(20, 20, 20)));
                 chkOn[i] = new CheckBox();
                 chkOn[i].Location = new Point(xs[1] + 4, y + 2);
                 chkOn[i].Size = new Size(20, 22);
@@ -241,22 +242,22 @@ namespace JamaatHush.Widget
                 cmbStep[i] = new ComboBox();
                 cmbStep[i].DropDownStyle = ComboBoxStyle.DropDownList;
                 cmbStep[i].Location = new Point(xs[3], y);
-                cmbStep[i].Size = new Size(64, 24);
+                cmbStep[i].Size = new Size(72, 24);
                 cmbStep[i].Font = fontUi;
                 foreach (int s in SettingsDoc.StepChoices) cmbStep[i].Items.Add(s + " min");
                 g.Controls.Add(cmbStep[i]);
 
-                numPlus[i] = Num(xs[4], y, 56, -60, 60, 0);
+                numPlus[i] = Num(xs[4], y, 58, -60, 60, 0);
                 g.Controls.Add(numPlus[i]);
 
-                txtFixed[i] = Ui.Txt(xs[5], y + 1, 66, "");
+                txtFixed[i] = Ui.Txt(xs[5], y + 1, 68, "");
                 txtFixed[i].MaxLength = 5;
                 g.Controls.Add(txtFixed[i]);
 
-                numBefore[i] = Num(xs[6], y, 56, 0, 120, 5);
+                numBefore[i] = Num(xs[6], y, 58, 0, 120, 5);
                 g.Controls.Add(numBefore[i]);
 
-                numAfter[i] = Num(xs[7], y, 56, 0, 180, 30);
+                numAfter[i] = Num(xs[7], y, 58, 0, 180, 30);
                 g.Controls.Add(numAfter[i]);
 
                 chkOn[i].CheckedChanged += delegate { if (!loading) UpdatePreview(); };
@@ -532,9 +533,9 @@ namespace JamaatHush.Widget
                 if (plan.IsFriday && d.JumuahTime.Length > 0)
                     jm = "   Jumu'ah " + SettingsDoc.FormatTime12(d.JumuahTime);
                 string dateLabel = day.ToString("ddd dd MMM", System.Globalization.CultureInfo.InvariantCulture);
-                lblPreview.Text = dateLabel + "   " + s[0] + " | " + s[1] + " | " + s[2] + "\r\n" +
-                                  "                  " + s[3] + " | " + s[4] + jm +
-                                  "\r\nSunrise " + SettingsDoc.FormatTime12(plan.Times.Sunrise) + "     (times: waqto -> jamaat)";
+                lblPreview.Text = dateLabel + "   " + s[0] + " | " + s[1] + "\r\n" +
+                                  "           " + s[2] + " | " + s[3] + "\r\n" +
+                                  "           " + s[4] + jm + " | Sunrise " + SettingsDoc.FormatTime12(plan.Times.Sunrise);
             }
             catch (Exception ex)
             {
