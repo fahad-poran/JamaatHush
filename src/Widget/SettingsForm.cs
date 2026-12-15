@@ -23,6 +23,7 @@ namespace JamaatHush.Widget
         NumericUpDown[] numAfter = new NumericUpDown[5];
 
         Label lblPreview, lblError, lblSync, lblTestInfo;
+        string userError = "", warnings = "";
         CheckBox chkSoundEnabled, chkSoundPin;
         CheckBox chkTest;
         DateTimePicker dtTest;
@@ -350,36 +351,62 @@ namespace JamaatHush.Widget
             lblTestInfo = Ui.Lbl("", 14, 79, 660, 18, fontSmall, Color.FromArgb(110, 110, 110));
             g.Controls.Add(lblTestInfo);
 
-            chkTest.CheckedChanged += delegate { UpdateTestControls(); };
+            chkTest.CheckedChanged += delegate
+            {
+                if (loading) return;
+                if (chkTest.Checked) EnsureTestHitsWindow();
+                UpdateTestControls();
+                UpdatePreview();
+            };
             btnStopTest.Click += delegate { chkTest.Checked = false; };
             btnTestNext.Click += delegate
             {
+                SetUserError("");
                 SettingsDoc d = BuildDoc();
-                DateTime from = DateTime.Now;
-                lblError.Text = "";
-                // Jump to the start of the next silence window so pressing Save immediately
-                // shows the red widget and mutes the PC.
-                PrayerSlot best = null;
-                for (int off = 0; off <= 4; off++)
+                DateTime? next = FindNextSilenceStart(d, DateTime.Now);
+                if (!next.HasValue)
                 {
-                    DayPlan plan = SilenceEngine.PlanFor(d, from.Date.AddDays(off));
-                    foreach (PrayerSlot s in plan.Slots)
-                    {
-                        if (!s.Enabled) continue;
-                        if (s.WindowStart <= from) continue;
-                        if (best == null || s.WindowStart < best.WindowStart) best = s;
-                    }
-                }
-                if (best == null)
-                {
-                    lblError.Text = "No enabled prayer found to test. Tick a prayer first.";
+                    SetUserError("No enabled prayer found to test. Tick a prayer first.");
                     return;
                 }
-                dtTest.Value = best.WindowStart;
+                dtTest.Value = next.Value;
                 chkTest.Checked = true;
                 UpdateTestControls();
+                UpdatePreview();
             };
             dtTest.ValueChanged += delegate { if (!loading) { UpdatePreview(); if (chkTest.Checked) UpdateTestControls(); } };
+        }
+
+        DateTime? FindNextSilenceStart(SettingsDoc d, DateTime from)
+        {
+            PrayerSlot best = null;
+            for (int off = 0; off <= 4; off++)
+            {
+                DayPlan plan = SilenceEngine.PlanFor(d, from.Date.AddDays(off));
+                foreach (PrayerSlot s in plan.Slots)
+                {
+                    if (!s.Enabled) continue;
+                    if (s.WindowStart <= from) continue;
+                    if (best == null || s.WindowStart < best.WindowStart) best = s;
+                }
+            }
+            return best == null ? (DateTime?)null : best.WindowStart;
+        }
+
+        // Ticking "Test mode" should always land inside a silence window so pressing Save
+        // immediately turns the widget red and mutes the PC; otherwise jump to the next one.
+        void EnsureTestHitsWindow()
+        {
+            SettingsDoc d = BuildDoc();
+            if (SilenceEngine.ActiveAt(d, new RuntimeState(), dtTest.Value) != null) return;
+            DateTime? next = FindNextSilenceStart(d, DateTime.Now);
+            if (!next.HasValue)
+            {
+                SetUserError("No enabled prayer found to test. Tick a prayer first.");
+                return;
+            }
+            SetUserError("");
+            dtTest.Value = next.Value;
         }
 
         void BuildSync(Panel scroll)
@@ -396,7 +423,7 @@ namespace JamaatHush.Widget
             btnSync.Click += BtnSync_Click;
             btnPin.Click += delegate
             {
-                if (PinSetDialog.Change(this, cfg)) lblError.Text = "";
+                if (PinSetDialog.Change(this, cfg)) SetUserError("");
             };
             btnWeb.Click += delegate
             {
@@ -411,13 +438,74 @@ namespace JamaatHush.Widget
             dtTest.Enabled = on;
             btnTestNext.Enabled = true;
             btnStopTest.Enabled = on;
+            UpdateTestInfo();
+        }
+
+        void UpdateTestInfo()
+        {
             if (lblTestInfo == null) return;
-            if (on)
-                lblTestInfo.Text = "Press Save to start the test. Your PC's real volume is muted and restored for this test.";
+            if (chkTest.Checked)
+            {
+                SettingsDoc d = BuildDoc();
+                RuntimeState st = new RuntimeState();
+                ActiveWindow a = SilenceEngine.ActiveAt(d, st, dtTest.Value);
+                if (a != null)
+                    lblTestInfo.Text = "At " + SettingsDoc.FormatTime12(dtTest.Value) + " " + a.Slot.Name + " silence is active. Press Save: the widget turns red and this PC is muted.";
+                else
+                {
+                    NextWindow n = SilenceEngine.NextAfter(d, st, dtTest.Value);
+                    lblTestInfo.Text = n != null
+                        ? "At " + SettingsDoc.FormatTime12(dtTest.Value) + " no prayer is active. Next: " + n.Slot.Name + " " + SettingsDoc.FormatTime12(n.At) + ". Click 'Test next silence now' to jump in."
+                        : "At " + SettingsDoc.FormatTime12(dtTest.Value) + " no prayer is active.";
+                }
+            }
             else if (testWasOn)
                 lblTestInfo.Text = "Press Save to stop test mode and return to the real clock.";
             else
-                lblTestInfo.Text = "Or click 'Test next silence now', then press Save. Test mode mutes this PC for real.";
+                lblTestInfo.Text = "Tick Test mode (or click 'Test next silence now') then press Save. Test mode mutes this PC for real.";
+        }
+
+        void SetUserError(string text)
+        {
+            userError = text ?? "";
+            RefreshMessage();
+        }
+
+        void RefreshMessage()
+        {
+            if (lblError == null) return;
+            if (userError.Length > 0)
+            {
+                lblError.ForeColor = Color.FromArgb(179, 38, 30);
+                lblError.Text = userError;
+            }
+            else if (warnings.Length > 0)
+            {
+                lblError.ForeColor = Color.FromArgb(180, 90, 0);
+                lblError.Text = warnings;
+            }
+            else
+            {
+                lblError.Text = "";
+            }
+        }
+
+        // A fixed time hours away from the prayer's own waqt is almost always a typo or AM/PM slip.
+        string BuildWarnings(SettingsDoc d)
+        {
+            bool any = false;
+            for (int i = 0; i < 5; i++) if (d.Prayers[i].Enabled) any = true;
+            if (!any) return "No prayer is ticked - nothing will be silenced.";
+            DayPlan plan = SilenceEngine.PlanFor(d, DateTime.Today);
+            string w = "";
+            foreach (PrayerSlot s in plan.Slots)
+            {
+                if (!s.Enabled || s.Source != "fixed") continue;
+                int diff = Math.Abs((int)(s.Jamaat - s.Waqto).TotalMinutes);
+                if (diff > 180)
+                    w += s.Name + ": fixed time " + SettingsDoc.FormatTime12(s.Jamaat) + " is far from its waqt (" + SettingsDoc.FormatTime12(s.Waqto) + "). Untick 'Fixed time' to use the rule. ";
+            }
+            return w.Trim();
         }
 
         void UpdateSyncLabel()
@@ -447,7 +535,7 @@ namespace JamaatHush.Widget
                     Store.SaveConfig(cfg);
                     SyncChangedToSingle = true;
                     SyncAdoptedDocJson = "";
-                    lblError.Text = "";
+                    SetUserError("");
                 }
                 else
                 {
@@ -589,19 +677,22 @@ namespace JamaatHush.Widget
                 lblPreview.Text = dateLabel + "   " + s[0] + " | " + s[1] + "\r\n" +
                                   "           " + s[2] + " | " + s[3] + "\r\n" +
                                   "           " + s[4] + jm + " | Sunrise " + SettingsDoc.FormatTime12(plan.Times.Sunrise);
+                warnings = BuildWarnings(d);
             }
             catch (Exception ex)
             {
                 lblPreview.Text = "Preview not available: " + ex.Message;
+                warnings = "";
             }
+            RefreshMessage();
         }
 
         void BtnSave_Click(object sender, EventArgs e)
         {
-            lblError.Text = "";
+            SetUserError("");
             if (chkTest.Checked && dtTest.Value.Year < 2020)
             {
-                lblError.Text = "Pick a test date in 2020 or later.";
+                SetUserError("Pick a test date in 2020 or later.");
                 return;
             }
             SettingsDoc d = BuildDoc();

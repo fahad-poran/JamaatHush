@@ -137,12 +137,14 @@ passphrase.
   on/off, + minutes after Waqt, round up step, +/- minutes, fixed time (tick the box and pick the
   time with the clock arrows, shown as AM/PM), silence minutes before and after; Enable sound button
   on/off and PIN; sync setup and **Open web settings page**; Test mode; Change PIN. A live preview
-  line at the top shows today's next times.
-- **Test mode**: tick **Test mode** in Settings and either pick a date and time, or press **Test
-  next silence now** (it jumps to the start of the next enabled prayer's silence). Press **Save**:
-  the widget treats its clock as that time, turns red and mutes the PC at once. The speakers are
-  muted for real during this. Press **Stop test mode** (or untick Test mode) and **Save** to return
-  to the real clock.
+  line at the top shows today's next times. If a fixed time is hours away from that prayer's waqt,
+  an orange warning appears next to Save (for example a fixed time left at 1:05 AM for Dhuhr).
+- **Test mode**: tick **Test mode** in Settings (or press **Test next silence now**). Ticking it
+  jumps the test time to the start of the next enabled prayer's silence window, so pressing **Save**
+  always turns the widget red and mutes the PC at once. You can still pick another date and time
+  with the clock; a line under it tells you whether a prayer is active at that time. The speakers
+  are muted for real during this. Press **Stop test mode** (or untick Test mode) and **Save** to
+  return to the real clock.
 - **Skip today**: skips that prayer's silence window for today only. **Extend 10 min**: keeps the
   current silence going longer.
 

@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.0.2
+
+Follow-up fix after v1.0.1 was installed on a live PC.
+
+### Bug fixes
+
+- **Ticking "Test mode" directly now starts a real test.** v1.0.1's "Test next silence now"
+  button jumped into a silence window, but ticking the Test mode checkbox by itself still saved
+  the current clock time, which is usually outside every window - so Save showed the normal widget
+  with the TEST MODE header and nothing turned red or muted. Now ticking Test mode jumps the test
+  time to the start of the next enabled prayer's silence window (unless the chosen time is already
+  inside one), and a line under the picker says whether a silence is active at the chosen time
+  ("At 1:00 PM Dhuhr silence is active. Press Save: the widget turns red and this PC is muted.").
+- **Far-off fixed times are flagged.** If an enabled prayer has a fixed time more than 3 hours away
+  from its waqt (for example a Dhuhr fixed time left at 1:05 AM), Settings shows an orange warning
+  next to Save naming the prayer and its waqt, so the cause of a "missing" next Jamaat is visible
+  at a glance.
+
 ## v1.0.1
 
 Fixes reported after installing v1.0.0 on a live PC.
