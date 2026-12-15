@@ -7,6 +7,11 @@ also serves the browser settings page in `public/`.
 Most people set it up with the **Deploy to Cloudflare** button in the
 [main README](../README.md#2-sync-between-two-pcs-optional-one-time).
 
+The repository root also has a `wrangler.toml` and `package.json` that point at `server/`, so
+connecting the whole repository in Cloudflare (Workers Builds with the default root directory)
+deploys the same Worker. `worker.js` creates the `settings` table on a fresh database by itself,
+so the first deploy works even if the migration step did not run.
+
 ## By hand
 
 ```bash

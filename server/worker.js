@@ -43,6 +43,26 @@ const clampVer = (v) => {
 const cleanName = (s) =>
   String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 40) || 'PC';
 
+// Creates the tables on a fresh database so the first deploy works even if the migration step
+// did not run (the deploy button and Workers Builds run it, a plain `wrangler deploy` does not).
+let schemaReady = null;
+function ensureSchema(db) {
+  if (!schemaReady) {
+    schemaReady = db.batch([
+      db.prepare(
+        'CREATE TABLE IF NOT EXISTS settings (' +
+        'key TEXT PRIMARY KEY, json TEXT NOT NULL DEFAULT \'\', ' +
+        'ver INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL DEFAULT 0)'
+      ),
+      db.prepare("INSERT OR IGNORE INTO settings (key, json, ver, updated) VALUES ('doc', '', 0, 0)"),
+    ]).catch((err) => {
+      schemaReady = null;
+      throw err;
+    });
+  }
+  return schemaReady;
+}
+
 async function readDoc(db) {
   const row = await db.prepare("SELECT json, ver, updated FROM settings WHERE key = 'doc'").first();
   return { json: row?.json ?? '', ver: row?.ver ?? 0, updated: row?.updated ?? 0 };
@@ -74,6 +94,7 @@ async function handle(request, env, url) {
   const db = env.DB;
   const path = url.pathname;
   const method = request.method;
+  await ensureSchema(db);
 
   // ----- settings document -----
   if (path === '/api/settings') {

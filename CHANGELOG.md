@@ -1,5 +1,18 @@
 # Changelog
 
+## Sync server
+
+- **Deploying from the repository root now works.** Cloudflare's Deploy to Cloudflare button and
+  Workers Builds run `wrangler deploy` at the root of the repository; there was no `wrangler.toml`
+  there (the Worker lived only in `server/`), so the build stopped with "Could not detect a
+  directory containing static files (e.g. html, css and js) for the project". Added a root
+  `wrangler.toml` (Worker `server/worker.js`, assets `server/public`, D1 `jamaathush`, migrations
+  `server/migrations`) and a root `package.json` (`deploy`, `db:migrate`, `PASSPHRASE` binding
+  prompt). The `server/` folder still deploys on its own as before.
+- **The Worker creates its table on a fresh database.** On the first API call it runs
+  `CREATE TABLE IF NOT EXISTS settings` and inserts the default `doc` row, so a first deploy works
+  even when the migration command was skipped.
+
 ## v1.0.3
 
 Fixes after testing v1.0.2 on a live PC.

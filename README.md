@@ -164,6 +164,11 @@ server. The file stays on your PC and is never uploaded or committed.
 
 ## Problems
 
+- **Cloudflare build fails with "Could not detect a directory containing static files"**: the
+  build ran in a folder that has no `wrangler.toml` (for example an older copy of the repository
+  from before the root config was added, or a root directory set to a different folder). Check that
+  the repository is up to date, and in Cloudflare open the Worker → Settings → Build and make sure
+  **Root directory** is empty (or `server`). Then retry the deploy.
 - **"Wrong passphrase - check capitals and spaces"**: the passphrase must match the Cloudflare
   secret exactly. Forgot it? In Cloudflare open the Worker → Settings → Variables and Secrets and
   set a new `PASSPHRASE`, then update every PC and the web page.

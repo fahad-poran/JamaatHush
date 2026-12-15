@@ -1,0 +1,16 @@
+# Lets a GitHub-connected Cloudflare Worker build run from the repository root.
+# The Worker project itself lives in ./server (wrangler.toml there is the source of truth
+# for the "Deploy to Cloudflare" button, which uses the server/ folder as its own root).
+name = "jamaathush"
+main = "server/worker.js"
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = "./server/public"
+run_worker_first = ["/api/*"]
+
+# Cloudflare creates this database on the first deploy and fills in its id.
+[[d1_databases]]
+binding = "DB"
+database_name = "jamaathush"
+migrations_dir = "server/migrations"
